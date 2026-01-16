@@ -1,0 +1,135 @@
+// 灵犀智汇 AI 平台 - 数据库模型
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// 用户模型
+model User {
+  id            String    @id @default(cuid())
+  phone         String    @unique
+  username      String?
+  password      String
+  avatar        String?
+  balance       Float     @default(0)     // 总点数余额（永久+会员）
+  permanentBalance Float  @default(0)     // 永久点数（充值获得，永不过期）
+  memberBalance Float     @default(0)     // 会员点数（订阅获得，有过期时间）
+  memberBalanceExpiry DateTime?           // 会员点数过期时间
+  role          String    @default("user") // user | admin
+  memberLevel   Int       @default(0)     // 会员等级 (0=普通, 1=月卡, 2=年卡...)
+  memberExpiry  DateTime?                 // 会员到期时间
+  status        Int       @default(1)     // 1=正常, 0=封禁
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  transactions  Transaction[]
+  apiCalls      ApiCallLog[]
+}
+
+// 套餐模型
+model Package {
+  id          String   @id @default(cuid())
+  name        String                      // 套餐名称
+  type        String                      // monthly | points
+  price       Float                       // 价格
+  points      Int?                        // 点数(充值类)
+  duration    Int?                        // 时长(天，包月类)
+  benefits    String?                     // 权益描述(JSON字符串)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 交易记录
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        String                      // recharge | consume | subscribe
+  amount      Float
+  points      Int?
+  balanceAfter Float?                     // 交易后余额
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+// 模型分组
+model ModelGroup {
+  id          String    @id @default(cuid())
+  name        String    @unique           // 分组名称
+  slug        String    @unique           // URL 标识符
+  icon        String?                     // 图标名称
+  color       String?                     // 渐变色配置
+  description String?                     // 分组描述
+  sortOrder   Int       @default(0)       // 排序顺序
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  models      AIModel[]
+}
+
+// AI 模型定价
+model AIModel {
+  id              String      @id @default(cuid())
+  name            String                     // 模型名称
+  provider        String                     // wavespeed 等
+  endpoint        String?                    // API 端点
+  wavespeedModel  String?                    // WaveSpeed 模型路径，如 google/nano-banana-pro
+  templateUrl     String?                    // 模板参考链接
+  uiConfig        String?                    // 界面配置(JSON) - 输入类型、参数等
+  pricePerCall    Float                      // 单次调用价格(点数)
+  description     String?
+  icon            String?                    // 图标名称
+  color           String?                    // 渐变色配置
+  features        String?                    // 特性(JSON数组)
+  isHot           Boolean   @default(false)  // 是否热门
+  isActive        Boolean   @default(true)
+  groupId         String?                    // 分组ID
+  group           ModelGroup? @relation(fields: [groupId], references: [id])
+  sortOrder       Int       @default(0)      // 排序顺序
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  apiCalls        ApiCallLog[]
+}
+
+// API 调用日志
+model ApiCallLog {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modelId      String
+  model        AIModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  inputTokens  Int?
+  outputTokens Int?
+  cost         Float
+  status       String                     // success | failed
+  errorMessage String?
+  createdAt    DateTime @default(now())
+}
+
+// 验证码(模拟)
+model VerificationCode {
+  id        String   @id @default(cuid())
+  phone     String
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// 系统设置
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique           // 设置键名
+  value     String                     // 设置值
+  label     String?                    // 显示名称
+  encrypted Boolean  @default(false)   // 是否为加密值
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
