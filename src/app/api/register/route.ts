@@ -6,7 +6,7 @@ import { hashPassword, isValidPhone, generateVerificationCode } from "@/lib/help
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { phone, username, password, code } = body;
+        const { phone, username, password } = body;
 
         // 验证手机号格式
         if (!isValidPhone(phone)) {
@@ -27,30 +27,6 @@ export async function POST(request: NextRequest) {
                 { status: 400 }
             );
         }
-
-        // 验证验证码
-        const verificationCode = await prisma.verificationCode.findFirst({
-            where: {
-                phone,
-                code,
-                used: false,
-                expiresAt: { gt: new Date() },
-            },
-            orderBy: { createdAt: "desc" },
-        });
-
-        if (!verificationCode) {
-            return NextResponse.json(
-                { error: "验证码无效或已过期" },
-                { status: 400 }
-            );
-        }
-
-        // 标记验证码已使用
-        await prisma.verificationCode.update({
-            where: { id: verificationCode.id },
-            data: { used: true },
-        });
 
         // 创建用户
         const hashedPassword = await hashPassword(password);

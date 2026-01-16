@@ -14,60 +14,14 @@ import { toast } from "sonner";
 export default function RegisterPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
-    const [codeSending, setCodeSending] = useState(false);
-    const [countdown, setCountdown] = useState(0);
     const [formData, setFormData] = useState({
         phone: "",
-        code: "",
         username: "",
         password: "",
         confirmPassword: "",
     });
 
-    // 发送验证码
-    const sendCode = async () => {
-        if (!formData.phone || !/^1[3-9]\d{9}$/.test(formData.phone)) {
-            toast.error("请输入正确的手机号");
-            return;
-        }
 
-        setCodeSending(true);
-        try {
-            const res = await fetch("/api/send-code", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ phone: formData.phone }),
-            });
-
-            const data = await res.json();
-
-            if (res.ok) {
-                toast.success("验证码已发送");
-                // 开发环境显示验证码
-                if (data.code) {
-                    toast.info(`测试验证码: ${data.code}`);
-                    setFormData(prev => ({ ...prev, code: data.code }));
-                }
-                // 开始倒计时
-                setCountdown(60);
-                const timer = setInterval(() => {
-                    setCountdown(prev => {
-                        if (prev <= 1) {
-                            clearInterval(timer);
-                            return 0;
-                        }
-                        return prev - 1;
-                    });
-                }, 1000);
-            } else {
-                toast.error(data.error);
-            }
-        } catch {
-            toast.error("发送失败，请稍后重试");
-        } finally {
-            setCodeSending(false);
-        }
-    };
 
     // 提交注册
     const handleSubmit = async (e: React.FormEvent) => {
@@ -90,7 +44,6 @@ export default function RegisterPage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     phone: formData.phone,
-                    code: formData.code,
                     username: formData.username,
                     password: formData.password,
                 }),
@@ -161,36 +114,7 @@ export default function RegisterPage() {
                             </div>
                         </div>
 
-                        {/* 验证码 */}
-                        <div className="space-y-2">
-                            <Label htmlFor="code" className="text-slate-300">验证码</Label>
-                            <div className="flex gap-2">
-                                <Input
-                                    id="code"
-                                    type="text"
-                                    placeholder="请输入验证码"
-                                    value={formData.code}
-                                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                                    className="bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 focus:border-purple-500"
-                                    required
-                                />
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={sendCode}
-                                    disabled={codeSending || countdown > 0}
-                                    className="shrink-0 border-purple-500 text-purple-400 hover:bg-purple-500/20"
-                                >
-                                    {codeSending ? (
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                    ) : countdown > 0 ? (
-                                        `${countdown}s`
-                                    ) : (
-                                        "获取验证码"
-                                    )}
-                                </Button>
-                            </div>
-                        </div>
+
 
                         {/* 用户名 */}
                         <div className="space-y-2">
