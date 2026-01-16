@@ -40,6 +40,7 @@ import {
     Bot,
 } from "lucide-react";
 import { toast } from "sonner";
+import { WaveSpeedGenerator } from "@/components/WaveSpeedGenerator";
 
 interface AIModel {
     id: string;
@@ -317,171 +318,184 @@ export default function ModelPlayground({
             {/* 主内容 */}
             <div className="container mx-auto px-4 py-6">
                 {activeTab === "playground" && (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                        {/* 左栏：输入区 */}
-                        <div className="space-y-6">
-                            {/* 提示词输入 */}
-                            <div className="space-y-2">
-                                <div className="flex items-center justify-between">
-                                    <Label className="text-slate-300">提示词 *</Label>
-                                    <Button variant="ghost" size="sm" className="text-purple-400 hover:text-purple-300 h-7">
-                                        <Wand2 className="w-3 h-3 mr-1" />
-                                        优化提示词
-                                    </Button>
-                                </div>
-                                <Textarea
-                                    value={prompt}
-                                    onChange={(e) => setPrompt(e.target.value)}
-                                    placeholder="描述您想要的内容..."
-                                    className="min-h-[160px] bg-slate-900/50 border-slate-700 text-white resize-none"
-                                />
-                            </div>
+                    <>
+                        {/* WaveSpeed 模型使用专用生成器 */}
+                        {model.provider === "wavespeed" && model.uiConfig ? (
+                            <WaveSpeedGenerator
+                                modelId={model.id}
+                                modelName={model.name}
+                                uiConfig={model.uiConfig}
+                                pricePerCall={model.pricePerCall}
+                            />
+                        ) : (
+                            /* 原有的通用生成界面 */
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {/* 左栏：输入区 */}
+                                <div className="space-y-6">
+                                    {/* 提示词输入 */}
+                                    <div className="space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <Label className="text-slate-300">提示词 *</Label>
+                                            <Button variant="ghost" size="sm" className="text-purple-400 hover:text-purple-300 h-7">
+                                                <Wand2 className="w-3 h-3 mr-1" />
+                                                优化提示词
+                                            </Button>
+                                        </div>
+                                        <Textarea
+                                            value={prompt}
+                                            onChange={(e) => setPrompt(e.target.value)}
+                                            placeholder="描述您想要的内容..."
+                                            className="min-h-[160px] bg-slate-900/50 border-slate-700 text-white resize-none"
+                                        />
+                                    </div>
 
-                            {/* 图片上传（根据 uiConfig 决定是否显示） */}
-                            {(getUIConfig().inputType === "image" || getUIConfig().inputType === "both") && (
-                                <div className="space-y-2">
-                                    <Label className="text-slate-300 flex items-center gap-2">
-                                        <ImageIcon className="w-4 h-4" />
-                                        参考图片 {getUIConfig().inputType === "image" ? "*" : "(可选)"}
-                                    </Label>
-                                    <div className="border-2 border-dashed border-slate-700 rounded-lg p-8 text-center hover:border-purple-500/50 transition-colors cursor-pointer">
-                                        <Upload className="w-8 h-8 mx-auto mb-2 text-slate-500" />
-                                        <p className="text-sm text-slate-400">拖拽上传或点击选择图片</p>
-                                        <p className="text-xs text-slate-500 mt-1">支持 PNG, JPEG</p>
+                                    {/* 图片上传（根据 uiConfig 决定是否显示） */}
+                                    {(getUIConfig().inputType === "image" || getUIConfig().inputType === "both") && (
+                                        <div className="space-y-2">
+                                            <Label className="text-slate-300 flex items-center gap-2">
+                                                <ImageIcon className="w-4 h-4" />
+                                                参考图片 {getUIConfig().inputType === "image" ? "*" : "(可选)"}
+                                            </Label>
+                                            <div className="border-2 border-dashed border-slate-700 rounded-lg p-8 text-center hover:border-purple-500/50 transition-colors cursor-pointer">
+                                                <Upload className="w-8 h-8 mx-auto mb-2 text-slate-500" />
+                                                <p className="text-sm text-slate-400">拖拽上传或点击选择图片</p>
+                                                <p className="text-xs text-slate-500 mt-1">支持 PNG, JPEG</p>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* 动态参数（根据 uiConfig 渲染） */}
+                                    {getUIConfig().params && getUIConfig().params!.length > 0 && (
+                                        <div className="space-y-4">
+                                            {getUIConfig().params!.map((param) => (
+                                                <div key={param.name} className="space-y-2">
+                                                    <Label className="text-slate-300">{param.label || param.name}</Label>
+                                                    <Select
+                                                        value={paramValues[param.name] || param.options[0]}
+                                                        onValueChange={(v) => setParamValues({ ...paramValues, [param.name]: v })}
+                                                    >
+                                                        <SelectTrigger className="bg-slate-900/50 border-slate-700 text-white">
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent className="bg-slate-900 border-slate-700">
+                                                            {param.options.map((opt) => (
+                                                                <SelectItem key={opt} value={opt} className="text-white hover:bg-slate-800">
+                                                                    {opt}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {/* 操作按钮 */}
+                                    <div className="flex gap-3">
+                                        <Button
+                                            variant="outline"
+                                            onClick={handleReset}
+                                            disabled={calling}
+                                            className="border-slate-700 text-slate-300"
+                                        >
+                                            <RotateCcw className="w-4 h-4 mr-2" />
+                                            重置
+                                        </Button>
+                                        <Button
+                                            onClick={handleRun}
+                                            disabled={calling || !prompt.trim()}
+                                            className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
+                                        >
+                                            {calling ? (
+                                                <>
+                                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                                    处理中...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Play className="w-4 h-4 mr-2" />
+                                                    运行 ¥{model.pricePerCall} 点
+                                                </>
+                                            )}
+                                        </Button>
                                     </div>
                                 </div>
-                            )}
 
-                            {/* 动态参数（根据 uiConfig 渲染） */}
-                            {getUIConfig().params && getUIConfig().params!.length > 0 && (
+                                {/* 右栏：输出区 */}
                                 <div className="space-y-4">
-                                    {getUIConfig().params!.map((param) => (
-                                        <div key={param.name} className="space-y-2">
-                                            <Label className="text-slate-300">{param.label || param.name}</Label>
-                                            <Select
-                                                value={paramValues[param.name] || param.options[0]}
-                                                onValueChange={(v) => setParamValues({ ...paramValues, [param.name]: v })}
-                                            >
-                                                <SelectTrigger className="bg-slate-900/50 border-slate-700 text-white">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent className="bg-slate-900 border-slate-700">
-                                                    {param.options.map((opt) => (
-                                                        <SelectItem key={opt} value={opt} className="text-white hover:bg-slate-800">
-                                                            {opt}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+                                    {/* 状态指示 */}
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <div className={`w-2 h-2 rounded-full ${status === "idle" ? "bg-slate-500" :
+                                                status === "running" ? "bg-yellow-500 animate-pulse" :
+                                                    status === "success" ? "bg-green-500" : "bg-red-500"
+                                                }`} />
+                                            <span className="text-sm text-slate-400">
+                                                {status === "idle" ? "就绪" :
+                                                    status === "running" ? "处理中" :
+                                                        status === "success" ? "完成" : "错误"}
+                                            </span>
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* 操作按钮 */}
-                            <div className="flex gap-3">
-                                <Button
-                                    variant="outline"
-                                    onClick={handleReset}
-                                    disabled={calling}
-                                    className="border-slate-700 text-slate-300"
-                                >
-                                    <RotateCcw className="w-4 h-4 mr-2" />
-                                    重置
-                                </Button>
-                                <Button
-                                    onClick={handleRun}
-                                    disabled={calling || !prompt.trim()}
-                                    className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700"
-                                >
-                                    {calling ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                            处理中...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Play className="w-4 h-4 mr-2" />
-                                            运行 ¥{model.pricePerCall} 点
-                                        </>
-                                    )}
-                                </Button>
-                            </div>
-                        </div>
-
-                        {/* 右栏：输出区 */}
-                        <div className="space-y-4">
-                            {/* 状态指示 */}
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <div className={`w-2 h-2 rounded-full ${status === "idle" ? "bg-slate-500" :
-                                        status === "running" ? "bg-yellow-500 animate-pulse" :
-                                            status === "success" ? "bg-green-500" : "bg-red-500"
-                                        }`} />
-                                    <span className="text-sm text-slate-400">
-                                        {status === "idle" ? "就绪" :
-                                            status === "running" ? "处理中" :
-                                                status === "success" ? "完成" : "错误"}
-                                    </span>
-                                </div>
-                                {result && (
-                                    <div className="flex gap-2">
-                                        <Button variant="ghost" size="sm" onClick={handleCopy} className="text-slate-400 hover:text-white">
-                                            <Copy className="w-4 h-4" />
-                                        </Button>
-                                        <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
-                                            <Download className="w-4 h-4" />
-                                        </Button>
+                                        {result && (
+                                            <div className="flex gap-2">
+                                                <Button variant="ghost" size="sm" onClick={handleCopy} className="text-slate-400 hover:text-white">
+                                                    <Copy className="w-4 h-4" />
+                                                </Button>
+                                                <Button variant="ghost" size="sm" className="text-slate-400 hover:text-white">
+                                                    <Download className="w-4 h-4" />
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
-                                )}
+
+                                    {/* 结果展示区 */}
+                                    <Card className="bg-slate-900/50 border-slate-800 min-h-[300px]">
+                                        <CardContent className="p-6">
+                                            {status === "idle" && !result && (
+                                                <div className="h-full flex flex-col items-center justify-center text-center py-16">
+                                                    <ModelIcon className="w-12 h-12 text-slate-600 mb-4" />
+                                                    <p className="text-slate-500">输入提示词并点击运行</p>
+                                                    <p className="text-sm text-slate-600 mt-1">结果将在此处显示</p>
+                                                </div>
+                                            )}
+
+                                            {status === "running" && (
+                                                <div className="h-full flex flex-col items-center justify-center py-16">
+                                                    <Loader2 className="w-12 h-12 text-purple-500 animate-spin mb-4" />
+                                                    <p className="text-slate-400">正在生成...</p>
+                                                </div>
+                                            )}
+
+                                            {result && (
+                                                <div className="prose prose-invert max-w-none">
+                                                    <pre className="whitespace-pre-wrap text-sm text-slate-300 bg-slate-800/50 p-4 rounded-lg">
+                                                        {result}
+                                                    </pre>
+                                                </div>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* 计费提示 */}
+                                    <Card className="bg-blue-500/10 border-blue-500/30">
+                                        <CardContent className="p-4">
+                                            <div className="flex items-start gap-3">
+                                                <Info className="w-5 h-5 text-blue-400 mt-0.5" />
+                                                <div className="text-sm">
+                                                    <p className="text-blue-400">
+                                                        本次请求将消耗 <span className="font-semibold">{model.pricePerCall} 点</span>
+                                                    </p>
+                                                    <p className="text-blue-400/70 mt-1">
+                                                        充值 ¥10 可运行约 {Math.floor(100 / model.pricePerCall)} 次
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                </div>
                             </div>
-
-                            {/* 结果展示区 */}
-                            <Card className="bg-slate-900/50 border-slate-800 min-h-[300px]">
-                                <CardContent className="p-6">
-                                    {status === "idle" && !result && (
-                                        <div className="h-full flex flex-col items-center justify-center text-center py-16">
-                                            <ModelIcon className="w-12 h-12 text-slate-600 mb-4" />
-                                            <p className="text-slate-500">输入提示词并点击运行</p>
-                                            <p className="text-sm text-slate-600 mt-1">结果将在此处显示</p>
-                                        </div>
-                                    )}
-
-                                    {status === "running" && (
-                                        <div className="h-full flex flex-col items-center justify-center py-16">
-                                            <Loader2 className="w-12 h-12 text-purple-500 animate-spin mb-4" />
-                                            <p className="text-slate-400">正在生成...</p>
-                                        </div>
-                                    )}
-
-                                    {result && (
-                                        <div className="prose prose-invert max-w-none">
-                                            <pre className="whitespace-pre-wrap text-sm text-slate-300 bg-slate-800/50 p-4 rounded-lg">
-                                                {result}
-                                            </pre>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            {/* 计费提示 */}
-                            <Card className="bg-blue-500/10 border-blue-500/30">
-                                <CardContent className="p-4">
-                                    <div className="flex items-start gap-3">
-                                        <Info className="w-5 h-5 text-blue-400 mt-0.5" />
-                                        <div className="text-sm">
-                                            <p className="text-blue-400">
-                                                本次请求将消耗 <span className="font-semibold">{model.pricePerCall} 点</span>
-                                            </p>
-                                            <p className="text-blue-400/70 mt-1">
-                                                充值 ¥10 可运行约 {Math.floor(100 / model.pricePerCall)} 次
-                                            </p>
-                                        </div>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </div>
+                        )}
+                    </>
                 )}
 
                 {activeTab === "api" && (

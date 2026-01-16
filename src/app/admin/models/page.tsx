@@ -728,13 +728,18 @@ export default function AdminModelsPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label className="text-slate-300">厂商 *</Label>
-                                <Input
-                                    value={modelForm.provider}
-                                    onChange={(e) => setModelForm({ ...modelForm, provider: e.target.value })}
-                                    className="bg-slate-800 border-slate-700 text-white"
-                                    placeholder="如：OpenAI"
-                                />
+                                <Label className="text-slate-300">服务提供商 *</Label>
+                                <Select value={modelForm.provider} onValueChange={(v) => setModelForm({ ...modelForm, provider: v })}>
+                                    <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                                        <SelectValue placeholder="选择提供商" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-slate-900 border-slate-700">
+                                        <SelectItem value="wavespeed" className="text-white hover:bg-slate-800">WaveSpeed AI (推荐)</SelectItem>
+                                        <SelectItem value="openai" className="text-white hover:bg-slate-800">OpenAI</SelectItem>
+                                        <SelectItem value="google" className="text-white hover:bg-slate-800">Google AI</SelectItem>
+                                        <SelectItem value="custom" className="text-white hover:bg-slate-800">自定义</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="space-y-2">
                                 <Label className="text-slate-300">价格（点/次） *</Label>
@@ -776,42 +781,105 @@ export default function AdminModelsPage() {
                                 placeholder="模型简短描述"
                             />
                         </div>
-                        <div className="space-y-2">
-                            <Label className="text-slate-300">WaveSpeed 模型路径</Label>
-                            <Input
-                                value={modelForm.wavespeedModel}
-                                onChange={(e) => setModelForm({ ...modelForm, wavespeedModel: e.target.value })}
-                                className="bg-slate-800 border-slate-700 text-white font-mono text-sm"
-                                placeholder="如: openai/sora-2/image-to-video"
-                            />
-                            <p className="text-xs text-slate-500">
-                                API 端点: https://api.wavespeed.ai/api/v3/{"{model}"}
-                            </p>
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-slate-300">模板参考链接</Label>
-                            <Input
-                                value={modelForm.templateUrl}
-                                onChange={(e) => setModelForm({ ...modelForm, templateUrl: e.target.value })}
-                                className="bg-slate-800 border-slate-700 text-white text-sm"
-                                placeholder="如: https://wavespeed.ai/models/openai/sora-2/image-to-video"
-                            />
-                            <p className="text-xs text-slate-500">
-                                填入 WaveSpeed 模型页面链接，用于参考界面配置
-                            </p>
-                        </div>
-                        <div className="space-y-2">
-                            <Label className="text-slate-300">界面配置 (JSON)</Label>
-                            <Textarea
-                                value={modelForm.uiConfig}
-                                onChange={(e) => setModelForm({ ...modelForm, uiConfig: e.target.value })}
-                                className="bg-slate-800 border-slate-700 text-white font-mono text-xs min-h-[100px]"
-                                placeholder={`{\n  "inputType": "image",\n  "params": [\n    {"name": "duration", "label": "时长", "options": ["4s", "8s", "12s"]}\n  ]\n}`}
-                            />
-                            <p className="text-xs text-slate-500">
-                                配置模型使用界面的输入类型和参数选项
-                            </p>
-                        </div>
+
+                        {/* WaveSpeed 模型特有配置 */}
+                        {modelForm.provider === "wavespeed" && (
+                            <>
+                                <div className="space-y-2">
+                                    <Label className="text-slate-300">WaveSpeed 模型路径 *</Label>
+                                    <Input
+                                        value={modelForm.wavespeedModel}
+                                        onChange={(e) => setModelForm({ ...modelForm, wavespeedModel: e.target.value })}
+                                        className="bg-slate-800 border-slate-700 text-white font-mono text-sm"
+                                        placeholder="如: openai/sora-2/image-to-video"
+                                    />
+                                    <p className="text-xs text-slate-500">
+                                        API 端点: https://api.wavespeed.ai/api/v3/{"{model}"}
+                                    </p>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-slate-300">模板参考链接</Label>
+                                    <Input
+                                        value={modelForm.templateUrl}
+                                        onChange={(e) => setModelForm({ ...modelForm, templateUrl: e.target.value })}
+                                        className="bg-slate-800 border-slate-700 text-white text-sm"
+                                        placeholder="如: https://wavespeed.ai/models/openai/sora-2/image-to-video"
+                                    />
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <Label className="text-slate-300">输入类型</Label>
+                                        <Select
+                                            value={(() => {
+                                                try {
+                                                    const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                    return cfg.inputs?.find((i: any) => i.type === 'image')
+                                                        ? (cfg.inputs?.find((i: any) => i.type === 'textarea') ? 'both' : 'image')
+                                                        : 'text';
+                                                } catch { return 'text'; }
+                                            })()}
+                                            onValueChange={(v) => {
+                                                const baseInputs = v === 'text'
+                                                    ? [{ name: 'prompt', type: 'textarea', label: '提示词', required: true, placeholder: '描述你想生成的内容...' }]
+                                                    : v === 'image'
+                                                        ? [{ name: 'image', type: 'image', label: '上传图片', required: true }]
+                                                        : [{ name: 'prompt', type: 'textarea', label: '提示词', required: true, placeholder: '描述你想生成的内容...' }, { name: 'image', type: 'image', label: '参考图片', required: false }];
+                                                setModelForm({ ...modelForm, uiConfig: JSON.stringify({ inputs: baseInputs, outputType: 'image' }, null, 2) });
+                                            }}
+                                        >
+                                            <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                                                <SelectValue placeholder="选择输入类型" />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-slate-900 border-slate-700">
+                                                <SelectItem value="text" className="text-white hover:bg-slate-800">仅文本</SelectItem>
+                                                <SelectItem value="image" className="text-white hover:bg-slate-800">仅图片</SelectItem>
+                                                <SelectItem value="both" className="text-white hover:bg-slate-800">文本+图片</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-slate-300">输出类型</Label>
+                                        <Select
+                                            value={(() => {
+                                                try {
+                                                    const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                    return cfg.outputType || 'image';
+                                                } catch { return 'image'; }
+                                            })()}
+                                            onValueChange={(v) => {
+                                                try {
+                                                    const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                    cfg.outputType = v;
+                                                    setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                } catch {
+                                                    setModelForm({ ...modelForm, uiConfig: JSON.stringify({ inputs: [], outputType: v }, null, 2) });
+                                                }
+                                            }}
+                                        >
+                                            <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent className="bg-slate-900 border-slate-700">
+                                                <SelectItem value="image" className="text-white hover:bg-slate-800">图片</SelectItem>
+                                                <SelectItem value="video" className="text-white hover:bg-slate-800">视频</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label className="text-slate-300">界面配置 (JSON)</Label>
+                                    <Textarea
+                                        value={modelForm.uiConfig}
+                                        onChange={(e) => setModelForm({ ...modelForm, uiConfig: e.target.value })}
+                                        className="bg-slate-800 border-slate-700 text-white font-mono text-xs min-h-[100px]"
+                                        placeholder={`{\n  "inputs": [...],\n  "outputType": "image"\n}`}
+                                    />
+                                    <p className="text-xs text-slate-500">
+                                        高级配置：可直接编辑 JSON 添加更多参数
+                                    </p>
+                                </div>
+                            </>
+                        )}
                     </div>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setShowAddModelDialog(false)} className="border-slate-700 text-slate-300">
