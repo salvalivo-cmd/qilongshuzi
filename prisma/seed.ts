@@ -1,15 +1,15 @@
 import { PrismaClient } from "@prisma/client";
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
 
 // 使用环境变量中的数据库路径
-const dbUrl = process.env.DATABASE_URL || "file:./prisma/dev.db";
-console.log("📂 使用数据库:", dbUrl);
+const DATABASE_URL = process.env.POSTGRES_URL || process.env.DATABASE_URL!;
+console.log('📂 使用数据库:', DATABASE_URL);
 
-// 创建数据库适配器
-const adapter = new PrismaBetterSqlite3({ url: dbUrl });
-const prisma = new PrismaClient({ adapter });
+const ACCELERATE_URL = process.env.PRISMA_DATABASE_URL;
+const prisma = new PrismaClient({
+    ...(ACCELERATE_URL && { accelerateUrl: ACCELERATE_URL }),
+});
 
 async function main() {
     console.log("🌱 开始初始化数据库种子数据...");
