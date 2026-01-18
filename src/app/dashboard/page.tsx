@@ -142,13 +142,53 @@ export default async function DashboardPage() {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
                     <Card className="bg-slate-900/50 border-slate-800">
                         <CardContent className="p-6">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between mb-4">
                                 <div>
                                     <p className="text-sm text-slate-400 mb-1">账户余额</p>
                                     <p className="text-3xl font-bold text-white">{formatPoints(user.balance)}</p>
                                 </div>
                                 <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500/20 to-emerald-500/20 flex items-center justify-center">
                                     <Wallet className="w-6 h-6 text-green-400" />
+                                </div>
+                            </div>
+                            <Separator className="bg-slate-800 my-3" />
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm text-slate-400 flex items-center gap-1">
+                                        <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                        永久余额
+                                    </span>
+                                    <span className="text-sm font-medium text-emerald-400">{formatPoints(user.permanentBalance)}</span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm text-slate-400 flex items-center gap-1">
+                                        <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        时效余额
+                                        {(() => {
+                                            if (user.memberBalanceExpiry && user.memberBalance > 0) {
+                                                const now = new Date()
+                                                const expiry = new Date(user.memberBalanceExpiry)
+                                                const diffDays = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+                                                if (diffDays > 0) {
+                                                    return (
+                                                        <span className={`text-xs ml-1 ${diffDays <= 7 ? 'text-red-400' : 'text-amber-400'}`}>
+                                                            ({diffDays}天后过期)
+                                                        </span>
+                                                    )
+                                                } else {
+                                                    return <span className="text-xs ml-1 text-red-400">(已过期)</span>
+                                                }
+                                            }
+                                            return null
+                                        })()}
+                                    </span>
+                                    <span className="text-sm font-medium text-amber-400">
+                                        {formatPoints(
+                                            user.memberBalanceExpiry && new Date(user.memberBalanceExpiry) > new Date()
+                                                ? user.memberBalance
+                                                : 0
+                                        )}
+                                    </span>
                                 </div>
                             </div>
                         </CardContent>

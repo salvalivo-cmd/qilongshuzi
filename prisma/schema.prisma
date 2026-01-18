@@ -100,17 +100,19 @@ model AIModel {
 
 // API 调用日志
 model ApiCallLog {
-  id           String   @id @default(cuid())
-  userId       String
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  modelId      String
-  model        AIModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
-  inputTokens  Int?
-  outputTokens Int?
-  cost         Float
-  status       String                     // success | failed
-  errorMessage String?
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  modelId       String
+  model         AIModel  @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  inputTokens   Int?
+  outputTokens  Int?
+  cost          Float
+  memberCost    Float    @default(0)    // 从会员余额扣除的金额
+  permanentCost Float    @default(0)    // 从永久余额扣除的金额
+  status        String                  // success | failed | processing
+  errorMessage  String?
+  createdAt     DateTime @default(now())
 }
 
 // 验证码(模拟)

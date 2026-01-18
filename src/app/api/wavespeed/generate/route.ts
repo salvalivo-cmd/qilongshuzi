@@ -58,7 +58,36 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        // 4. 获取用户信息并检查余额
+        // 4. 计算实际价格（支持时长定价）
+        let actualPrice = model.pricePerCall
+        let pricingInfo = ''
+
+        if (model.uiConfig) {
+            try {
+                const config = JSON.parse(model.uiConfig)
+                if (config.durationPricing?.enabled) {
+                    const priceField = config.durationPricing.priceField || 'duration'
+                    const durationValue = parameters[priceField]
+
+                    if (durationValue !== undefined) {
+                        const durationKey = String(durationValue)
+                        const durationPrice = config.durationPricing.prices?.[durationKey]
+
+                        if (durationPrice !== undefined) {
+                            actualPrice = durationPrice
+                            pricingInfo = `${durationKey}秒视频`
+                        } else if (config.durationPricing.defaultPrice !== undefined) {
+                            actualPrice = config.durationPricing.defaultPrice
+                        }
+                    }
+                }
+            } catch {
+                // 解析失败，使用默认价格
+                console.warn('解析 uiConfig 失败，使用默认价格')
+            }
+        }
+
+        // 5. 获取用户信息并检查余额
         const user = await prisma.user.findUnique({
             where: { id: session.user.id }
         })
@@ -79,14 +108,14 @@ export async function POST(req: NextRequest) {
 
         const effectiveBalance = user.permanentBalance + effectiveMemberBalance
 
-        if (effectiveBalance < model.pricePerCall) {
+        if (effectiveBalance < actualPrice) {
             return NextResponse.json(
                 { error: '余额不足，请充值' },
                 { status: 402 }
             )
         }
 
-        // 5. 调用 WaveSpeed API
+        // 6. 调用 WaveSpeed API
         const { taskId } = await createWaveSpeedTask({
             modelUuid: model.wavespeedModel,
             prompt,
@@ -94,72 +123,78 @@ export async function POST(req: NextRequest) {
             parameters
         })
 
-        // 6. 扣除点数（优先扣除会员点数）
+        // 7. 扣除点数（优先扣除会员点数）
         let deductedMemberBalance = 0
         let deductedPermanentBalance = 0
 
-        if (effectiveMemberBalance >= model.pricePerCall) {
+        if (effectiveMemberBalance >= actualPrice) {
             // 会员点数足够
-            deductedMemberBalance = model.pricePerCall
+            deductedMemberBalance = actualPrice
             await prisma.user.update({
                 where: { id: user.id },
                 data: {
-                    memberBalance: { decrement: model.pricePerCall },
-                    balance: { decrement: model.pricePerCall }
+                    memberBalance: { decrement: actualPrice },
+                    balance: { decrement: actualPrice }
                 }
             })
         } else if (effectiveMemberBalance > 0) {
             // 会员点数 + 永久点数
             deductedMemberBalance = effectiveMemberBalance
-            deductedPermanentBalance = model.pricePerCall - effectiveMemberBalance
+            deductedPermanentBalance = actualPrice - effectiveMemberBalance
             await prisma.user.update({
                 where: { id: user.id },
                 data: {
                     memberBalance: 0,
                     permanentBalance: { decrement: deductedPermanentBalance },
-                    balance: { decrement: model.pricePerCall }
+                    balance: { decrement: actualPrice }
                 }
             })
         } else {
             // 仅扣除永久点数
-            deductedPermanentBalance = model.pricePerCall
+            deductedPermanentBalance = actualPrice
             await prisma.user.update({
                 where: { id: user.id },
                 data: {
-                    permanentBalance: { decrement: model.pricePerCall },
-                    balance: { decrement: model.pricePerCall }
+                    permanentBalance: { decrement: actualPrice },
+                    balance: { decrement: actualPrice }
                 }
             })
         }
 
-        // 7. 记录 API 调用日志
+        // 8. 记录 API 调用日志（包含扣费详情，便于精确退款）
         await prisma.apiCallLog.create({
             data: {
                 userId: user.id,
                 modelId: model.id,
-                cost: model.pricePerCall,
+                cost: actualPrice,
+                memberCost: deductedMemberBalance,
+                permanentCost: deductedPermanentBalance,
                 status: 'processing'
             }
         })
 
-        // 8. 记录交易
+        // 9. 记录交易
+        const description = pricingInfo
+            ? `使用 ${model.name} 生成${pricingInfo}`
+            : `使用 ${model.name} 生成内容`
+
         await prisma.transaction.create({
             data: {
                 userId: user.id,
                 type: 'consume',
                 amount: 0,
-                points: model.pricePerCall,
-                balanceAfter: effectiveBalance - model.pricePerCall,
-                description: `使用 ${model.name} 生成内容`
+                points: actualPrice,
+                balanceAfter: effectiveBalance - actualPrice,
+                description
             }
         })
 
-        // 9. 返回任务 ID
+        // 10. 返回任务 ID
         return NextResponse.json({
             taskId,
             status: 'processing',
             model: model.name,
-            cost: model.pricePerCall,
+            cost: actualPrice,
             estimatedTime: model.wavespeedModel.includes('video') ? 120 : 5
         })
 

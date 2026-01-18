@@ -32,13 +32,6 @@ export function ImageUpload({
             return
         }
 
-        // 检查文件大小
-        if (file.size > maxSize) {
-            setError(`图片大小不能超过 ${(maxSize / 1024 / 1024).toFixed(0)}MB`)
-            setUploading(false)
-            return
-        }
-
         // 转换为 Base64
         const reader = new FileReader()
         reader.onload = (e) => {

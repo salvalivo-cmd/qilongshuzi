@@ -38,8 +38,10 @@ import {
     Plus,
     Folder,
     Trash2,
+    Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { getModelConfigByUrl, modelConfigToJson, extractModelPathFromUrl } from "@/lib/wavespeed-models";
 
 interface ModelGroup {
     id: string;
@@ -102,6 +104,13 @@ export default function AdminModelsPage() {
     // 删除确认弹窗
     const [deleteModel, setDeleteModel] = useState<AIModel | null>(null);
     const [deleting, setDeleting] = useState(false);
+
+    // 快速新增预设模型
+    const [showQuickAddDialog, setShowQuickAddDialog] = useState(false);
+    const [quickAddUrl, setQuickAddUrl] = useState("");
+    const [quickAddPrice, setQuickAddPrice] = useState("5");
+    const [quickAddGroupId, setQuickAddGroupId] = useState("none");
+    const [quickAddLoading, setQuickAddLoading] = useState(false);
 
     useEffect(() => {
         fetchData();
@@ -368,6 +377,71 @@ export default function AdminModelsPage() {
         return group?.name || "未知分组";
     };
 
+    // 快速新增预设模型
+    const handleQuickAddModel = async () => {
+        if (!quickAddUrl) {
+            toast.error("请输入 WaveSpeed 模型链接");
+            return;
+        }
+
+        const config = getModelConfigByUrl(quickAddUrl);
+        const modelPath = extractModelPathFromUrl(quickAddUrl);
+
+        if (!config || !modelPath) {
+            toast.error("未找到该模型的预设配置，请使用普通新增功能手动配置");
+            return;
+        }
+
+        const price = parseFloat(quickAddPrice);
+        if (isNaN(price) || price < 0) {
+            toast.error("请输入有效的价格");
+            return;
+        }
+
+        // 自动生成模型 ID 和名称
+        const modelId = modelPath.replace(/\//g, "-");
+        const modelName = modelPath
+            .split("/")
+            .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(" ")
+            .replace(/-/g, " ");
+
+        setQuickAddLoading(true);
+        try {
+            const res = await fetch("/api/admin/models", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    id: modelId,
+                    name: modelName,
+                    provider: "wavespeed",
+                    pricePerCall: price,
+                    description: `WaveSpeed ${modelName} 模型`,
+                    groupId: quickAddGroupId === "none" ? null : quickAddGroupId,
+                    wavespeedModel: modelPath,
+                    templateUrl: quickAddUrl,
+                    uiConfig: JSON.stringify(config),
+                }),
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+                toast.success(`模型 "${modelName}" 创建成功！`);
+                setModels((prev) => [...prev, data.model]);
+                setShowQuickAddDialog(false);
+                setQuickAddUrl("");
+                setQuickAddPrice("5");
+                setQuickAddGroupId("none");
+            } else {
+                toast.error(data.error || "创建失败");
+            }
+        } catch {
+            toast.error("创建失败，请重试");
+        } finally {
+            setQuickAddLoading(false);
+        }
+    };
+
     return (
         <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
             {/* 导航栏 */}
@@ -428,10 +502,19 @@ export default function AdminModelsPage() {
                                         <CardTitle className="text-white">AI 模型列表</CardTitle>
                                         <CardDescription>设置模型定价和分组</CardDescription>
                                     </div>
-                                    <Button className="bg-purple-600 hover:bg-purple-700" onClick={() => setShowAddModelDialog(true)}>
-                                        <Plus className="w-4 h-4 mr-2" />
-                                        新增模型
-                                    </Button>
+                                    <div className="flex gap-2">
+                                        <Button
+                                            className="bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 text-white"
+                                            onClick={() => setShowQuickAddDialog(true)}
+                                        >
+                                            <Wand2 className="w-4 h-4 mr-2" />
+                                            快速新增
+                                        </Button>
+                                        <Button className="bg-purple-600 hover:bg-purple-700" onClick={() => setShowAddModelDialog(true)}>
+                                            <Plus className="w-4 h-4 mr-2" />
+                                            新增模型
+                                        </Button>
+                                    </div>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="overflow-x-auto">
@@ -700,12 +783,12 @@ export default function AdminModelsPage() {
                     setModelForm({ id: "", name: "", provider: "", pricePerCall: "", description: "", groupId: "none", wavespeedModel: "", templateUrl: "", uiConfig: "" });
                 }
             }}>
-                <DialogContent className="bg-slate-900 border-slate-800 max-w-lg">
-                    <DialogHeader>
+                <DialogContent className="bg-slate-900 border-slate-800 max-w-lg max-h-[90vh] flex flex-col">
+                    <DialogHeader className="flex-shrink-0">
                         <DialogTitle className="text-white">新增模型</DialogTitle>
                         <DialogDescription>添加一个新的 AI 模型</DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4 py-4">
+                    <div className="space-y-4 py-4 overflow-y-auto flex-1 pr-2">
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label className="text-slate-300">模型 ID *</Label>
@@ -799,12 +882,53 @@ export default function AdminModelsPage() {
                                 </div>
                                 <div className="space-y-2">
                                     <Label className="text-slate-300">模板参考链接</Label>
-                                    <Input
-                                        value={modelForm.templateUrl}
-                                        onChange={(e) => setModelForm({ ...modelForm, templateUrl: e.target.value })}
-                                        className="bg-slate-800 border-slate-700 text-white text-sm"
-                                        placeholder="如: https://wavespeed.ai/models/openai/sora-2/image-to-video"
-                                    />
+                                    <div className="flex gap-2">
+                                        <Input
+                                            value={modelForm.templateUrl}
+                                            onChange={(e) => {
+                                                const url = e.target.value;
+                                                setModelForm({ ...modelForm, templateUrl: url });
+                                                // 尝试自动提取模型路径
+                                                if (url && !modelForm.wavespeedModel) {
+                                                    const modelPath = extractModelPathFromUrl(url);
+                                                    if (modelPath) {
+                                                        setModelForm(prev => ({ ...prev, wavespeedModel: modelPath }));
+                                                    }
+                                                }
+                                            }}
+                                            className="bg-slate-800 border-slate-700 text-white text-sm flex-1"
+                                            placeholder="如: https://wavespeed.ai/models/openai/sora-2/image-to-video"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                if (!modelForm.templateUrl) {
+                                                    toast.error('请先输入模板参考链接');
+                                                    return;
+                                                }
+                                                const config = getModelConfigByUrl(modelForm.templateUrl);
+                                                if (config) {
+                                                    setModelForm({
+                                                        ...modelForm,
+                                                        uiConfig: modelConfigToJson(config),
+                                                        wavespeedModel: extractModelPathFromUrl(modelForm.templateUrl) || modelForm.wavespeedModel
+                                                    });
+                                                    toast.success('配置已自动获取！');
+                                                } else {
+                                                    toast.error('未找到该模型的预设配置，请手动配置');
+                                                }
+                                            }}
+                                            className="border-purple-600 text-purple-400 hover:bg-purple-900/30"
+                                        >
+                                            <Wand2 className="w-4 h-4 mr-1" />
+                                            自动获取
+                                        </Button>
+                                    </div>
+                                    <p className="text-xs text-slate-500">
+                                        输入 WaveSpeed 模型页面链接，点击"自动获取"按钮可自动填充配置
+                                    </p>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-2">
@@ -866,6 +990,266 @@ export default function AdminModelsPage() {
                                         </Select>
                                     </div>
                                 </div>
+
+                                {/* 额外参数配置 */}
+                                <div className="space-y-2">
+                                    <Label className="text-slate-300">额外参数</Label>
+                                    <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-3 space-y-3">
+                                        {/* Duration 时长配置 */}
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="add-duration"
+                                                    checked={(() => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                            return cfg.inputs?.some((i: any) => i.name === 'duration');
+                                                        } catch { return false; }
+                                                    })()}
+                                                    onChange={(e) => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                            if (e.target.checked) {
+                                                                cfg.inputs = cfg.inputs || [];
+                                                                if (!cfg.inputs.some((i: any) => i.name === 'duration')) {
+                                                                    cfg.inputs.push({
+                                                                        name: 'duration',
+                                                                        type: 'slider',
+                                                                        label: '视频时长（秒）',
+                                                                        min: 1,
+                                                                        max: 10,
+                                                                        step: 1,
+                                                                        default: 4,
+                                                                        required: false
+                                                                    });
+                                                                }
+                                                            } else {
+                                                                cfg.inputs = cfg.inputs?.filter((i: any) => i.name !== 'duration') || [];
+                                                            }
+                                                            setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                        } catch { }
+                                                    }}
+                                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                />
+                                                <label htmlFor="add-duration" className="text-sm text-white">时长 (duration)</label>
+                                            </div>
+                                            <span className="text-xs text-slate-500">滑块选择 1-10 秒</span>
+                                        </div>
+
+                                        {/* Aspect Ratio 宽高比配置 */}
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="add-aspect-ratio"
+                                                    checked={(() => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                            return cfg.inputs?.some((i: any) => i.name === 'aspect_ratio');
+                                                        } catch { return false; }
+                                                    })()}
+                                                    onChange={(e) => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                            if (e.target.checked) {
+                                                                cfg.inputs = cfg.inputs || [];
+                                                                if (!cfg.inputs.some((i: any) => i.name === 'aspect_ratio')) {
+                                                                    cfg.inputs.push({
+                                                                        name: 'aspect_ratio',
+                                                                        type: 'select',
+                                                                        label: '宽高比',
+                                                                        options: [
+                                                                            { value: '16:9', label: '16:9 横屏' },
+                                                                            { value: '9:16', label: '9:16 竖屏' },
+                                                                            { value: '1:1', label: '1:1 正方形' }
+                                                                        ],
+                                                                        default: '16:9',
+                                                                        required: false
+                                                                    });
+                                                                }
+                                                            } else {
+                                                                cfg.inputs = cfg.inputs?.filter((i: any) => i.name !== 'aspect_ratio') || [];
+                                                            }
+                                                            setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                        } catch { }
+                                                    }}
+                                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                />
+                                                <label htmlFor="add-aspect-ratio" className="text-sm text-white">宽高比 (aspect_ratio)</label>
+                                            </div>
+                                            <span className="text-xs text-slate-500">下拉选择</span>
+                                        </div>
+
+                                        {/* Seed 随机种子配置 */}
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="add-seed"
+                                                    checked={(() => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                            return cfg.inputs?.some((i: any) => i.name === 'seed');
+                                                        } catch { return false; }
+                                                    })()}
+                                                    onChange={(e) => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                            if (e.target.checked) {
+                                                                cfg.inputs = cfg.inputs || [];
+                                                                if (!cfg.inputs.some((i: any) => i.name === 'seed')) {
+                                                                    cfg.inputs.push({
+                                                                        name: 'seed',
+                                                                        type: 'number',
+                                                                        label: '随机种子',
+                                                                        placeholder: '留空随机',
+                                                                        required: false
+                                                                    });
+                                                                }
+                                                            } else {
+                                                                cfg.inputs = cfg.inputs?.filter((i: any) => i.name !== 'seed') || [];
+                                                            }
+                                                            setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                        } catch { }
+                                                    }}
+                                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                />
+                                                <label htmlFor="add-seed" className="text-sm text-white">随机种子 (seed)</label>
+                                            </div>
+                                            <span className="text-xs text-slate-500">数字输入</span>
+                                        </div>
+
+                                        {/* CFG Scale 引导系数配置 */}
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="add-cfg-scale"
+                                                    checked={(() => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                            return cfg.inputs?.some((i: any) => i.name === 'cfg_scale');
+                                                        } catch { return false; }
+                                                    })()}
+                                                    onChange={(e) => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                            if (e.target.checked) {
+                                                                cfg.inputs = cfg.inputs || [];
+                                                                if (!cfg.inputs.some((i: any) => i.name === 'cfg_scale')) {
+                                                                    cfg.inputs.push({
+                                                                        name: 'cfg_scale',
+                                                                        type: 'slider',
+                                                                        label: '引导系数',
+                                                                        min: 1,
+                                                                        max: 20,
+                                                                        step: 0.5,
+                                                                        default: 7,
+                                                                        required: false
+                                                                    });
+                                                                }
+                                                            } else {
+                                                                cfg.inputs = cfg.inputs?.filter((i: any) => i.name !== 'cfg_scale') || [];
+                                                            }
+                                                            setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                        } catch { }
+                                                    }}
+                                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                />
+                                                <label htmlFor="add-cfg-scale" className="text-sm text-white">引导系数 (cfg_scale)</label>
+                                            </div>
+                                            <span className="text-xs text-slate-500">滑块选择 1-20</span>
+                                        </div>
+                                    </div>
+                                    <p className="text-xs text-slate-500">
+                                        勾选后会自动添加到界面配置中，可在下方 JSON 中调整详细参数
+                                    </p>
+                                </div>
+
+                                {/* 时长定价配置 - 仅视频模型显示 */}
+                                {(() => {
+                                    try {
+                                        const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                        const isVideo = cfg.outputType === 'video';
+                                        const hasDuration = cfg.inputs?.some((i: any) => i.name === 'duration');
+                                        const durationInput = cfg.inputs?.find((i: any) => i.name === 'duration');
+                                        const durationOptions = durationInput?.options || [];
+
+                                        if (!isVideo || !hasDuration || durationOptions.length === 0) return null;
+
+                                        const durationPricing = cfg.durationPricing || { enabled: false, prices: {} };
+
+                                        return (
+                                            <div className="space-y-2">
+                                                <div className="flex items-center justify-between">
+                                                    <Label className="text-slate-300">时长阶梯定价</Label>
+                                                    <div className="flex items-center gap-2">
+                                                        <input
+                                                            type="checkbox"
+                                                            id="enable-duration-pricing"
+                                                            checked={durationPricing.enabled}
+                                                            onChange={(e) => {
+                                                                try {
+                                                                    const newCfg = { ...cfg };
+                                                                    newCfg.durationPricing = {
+                                                                        ...durationPricing,
+                                                                        enabled: e.target.checked
+                                                                    };
+                                                                    setModelForm({ ...modelForm, uiConfig: JSON.stringify(newCfg, null, 2) });
+                                                                } catch { }
+                                                            }}
+                                                            className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                        />
+                                                        <label htmlFor="enable-duration-pricing" className="text-sm text-slate-400">
+                                                            启用
+                                                        </label>
+                                                    </div>
+                                                </div>
+
+                                                {durationPricing.enabled && (
+                                                    <div className="bg-slate-800/50 border border-purple-500/30 rounded-lg p-3 space-y-2">
+                                                        <p className="text-xs text-purple-400 mb-2">
+                                                            ✨ 为每个时长选项设置不同的价格（点数）
+                                                        </p>
+                                                        <div className="grid grid-cols-3 gap-2">
+                                                            {durationOptions.map((opt: any) => (
+                                                                <div key={opt.value} className="flex items-center gap-2">
+                                                                    <span className="text-sm text-white min-w-[50px]">{opt.label}秒</span>
+                                                                    <Input
+                                                                        type="number"
+                                                                        value={durationPricing.prices?.[opt.value] ?? ''}
+                                                                        onChange={(e) => {
+                                                                            try {
+                                                                                const newCfg = { ...cfg };
+                                                                                newCfg.durationPricing = {
+                                                                                    ...durationPricing,
+                                                                                    prices: {
+                                                                                        ...durationPricing.prices,
+                                                                                        [opt.value]: parseFloat(e.target.value) || 0
+                                                                                    }
+                                                                                };
+                                                                                setModelForm({ ...modelForm, uiConfig: JSON.stringify(newCfg, null, 2) });
+                                                                            } catch { }
+                                                                        }}
+                                                                        className="bg-slate-700 border-slate-600 text-white text-sm w-20 h-8"
+                                                                        placeholder="点数"
+                                                                        min="0"
+                                                                    />
+                                                                    <span className="text-xs text-slate-500">点</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                        <p className="text-xs text-slate-500 mt-2">
+                                                            未填写时将使用模型的默认价格
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    } catch { return null; }
+                                })()}
+
                                 <div className="space-y-2">
                                     <Label className="text-slate-300">界面配置 (JSON)</Label>
                                     <Textarea
@@ -881,7 +1265,7 @@ export default function AdminModelsPage() {
                             </>
                         )}
                     </div>
-                    <DialogFooter>
+                    <DialogFooter className="flex-shrink-0 border-t border-slate-800 pt-4">
                         <Button variant="outline" onClick={() => setShowAddModelDialog(false)} className="border-slate-700 text-slate-300">
                             取消
                         </Button>
@@ -917,6 +1301,123 @@ export default function AdminModelsPage() {
                         <Button onClick={confirmDelete} disabled={deleting} className="bg-red-600 hover:bg-red-700">
                             {deleting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
                             确认删除
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* 快速新增预设模型弹窗 */}
+            <Dialog open={showQuickAddDialog} onOpenChange={(open) => {
+                setShowQuickAddDialog(open);
+                if (!open) {
+                    setQuickAddUrl("");
+                    setQuickAddPrice("5");
+                    setQuickAddGroupId("none");
+                }
+            }}>
+                <DialogContent className="bg-slate-900 border-slate-800 max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle className="text-white flex items-center gap-2">
+                            <Wand2 className="w-5 h-5 text-cyan-400" />
+                            快速新增预设模型
+                        </DialogTitle>
+                        <DialogDescription>
+                            输入 WaveSpeed 模型链接，自动获取配置并创建模型
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label className="text-slate-300">WaveSpeed 模型链接 *</Label>
+                            <Input
+                                value={quickAddUrl}
+                                onChange={(e) => setQuickAddUrl(e.target.value)}
+                                className="bg-slate-800 border-slate-700 text-white"
+                                placeholder="https://wavespeed.ai/models/openai/sora-2/image-to-video"
+                            />
+                            <p className="text-xs text-slate-500">
+                                从 wavespeed.ai 模型页面复制完整链接
+                            </p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-slate-300">价格（点/次）</Label>
+                                <div className="relative">
+                                    <Zap className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-400" />
+                                    <Input
+                                        type="number"
+                                        value={quickAddPrice}
+                                        onChange={(e) => setQuickAddPrice(e.target.value)}
+                                        className="pl-10 bg-slate-800 border-slate-700 text-white"
+                                        placeholder="5"
+                                        min="0"
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-slate-300">所属分组</Label>
+                                <Select value={quickAddGroupId} onValueChange={setQuickAddGroupId}>
+                                    <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                                        <SelectValue placeholder="选择分组" />
+                                    </SelectTrigger>
+                                    <SelectContent className="bg-slate-900 border-slate-700">
+                                        <SelectItem value="none" className="text-white hover:bg-slate-800">未分组</SelectItem>
+                                        {groups.map((group) => (
+                                            <SelectItem key={group.id} value={group.id} className="text-white hover:bg-slate-800">
+                                                {group.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        {/* 配置预览 */}
+                        {quickAddUrl && (() => {
+                            const config = getModelConfigByUrl(quickAddUrl);
+                            const modelPath = extractModelPathFromUrl(quickAddUrl);
+                            if (config && modelPath) {
+                                const modelId = modelPath.replace(/\//g, "-");
+                                return (
+                                    <div className="bg-slate-800/50 border border-green-500/30 rounded-lg p-4 space-y-2">
+                                        <div className="flex items-center gap-2 text-green-400 text-sm font-medium">
+                                            <Sparkles className="w-4 h-4" />
+                                            配置预览
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2 text-sm">
+                                            <div className="text-slate-400">模型 ID:</div>
+                                            <div className="text-white font-mono text-xs">{modelId}</div>
+                                            <div className="text-slate-400">API 路径:</div>
+                                            <div className="text-cyan-400 font-mono text-xs">{modelPath}</div>
+                                            <div className="text-slate-400">输入字段:</div>
+                                            <div className="text-white text-xs">{config.inputs.map(i => i.name).join(", ")}</div>
+                                            <div className="text-slate-400">输出类型:</div>
+                                            <div className="text-white">{config.outputType === "video" ? "🎬 视频" : "🖼️ 图片"}</div>
+                                        </div>
+                                    </div>
+                                );
+                            } else if (quickAddUrl.length > 10) {
+                                return (
+                                    <div className="bg-slate-800/50 border border-orange-500/30 rounded-lg p-4">
+                                        <p className="text-orange-400 text-sm">
+                                            ⚠️ 未找到该模型的预设配置，请检查链接或使用普通新增功能
+                                        </p>
+                                    </div>
+                                );
+                            }
+                            return null;
+                        })()}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setShowQuickAddDialog(false)} className="border-slate-700 text-slate-300">
+                            取消
+                        </Button>
+                        <Button
+                            onClick={handleQuickAddModel}
+                            disabled={quickAddLoading || !quickAddUrl || !getModelConfigByUrl(quickAddUrl)}
+                            className="bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700"
+                        >
+                            {quickAddLoading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Wand2 className="w-4 h-4 mr-2" />}
+                            创建模型
                         </Button>
                     </DialogFooter>
                 </DialogContent>

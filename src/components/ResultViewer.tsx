@@ -118,7 +118,13 @@ export function ResultViewer({
                     </svg>
                 </div>
                 <h3 className="text-lg font-medium mb-2">生成失败</h3>
-                <p className="text-sm text-red-500">{error || '未知错误'}</p>
+                <p className="text-sm text-red-500 mb-3">{error || '未知错误'}</p>
+                <p className="text-xs text-green-500 flex items-center gap-1">
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    费用已自动退还到您的账户
+                </p>
             </div>
         )
     }

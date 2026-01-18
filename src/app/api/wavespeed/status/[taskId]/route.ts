@@ -32,15 +32,14 @@ export async function GET(
         const taskStatus = await getWaveSpeedTaskStatus(taskId)
         console.log('任务状态结果:', taskStatus)
 
-        // 如果任务完成，更新数据库日志
+        // 如果任务完成或失败，更新数据库日志
         if (taskStatus.status === 'completed' || taskStatus.status === 'failed') {
-            // 查找对应的API调用日志（通过用户和时间范围）
             const user = await prisma.user.findUnique({
                 where: { id: session.user.id }
             })
 
             if (user) {
-                // 更新最近的processing状态的日志
+                // 查找最近的 processing 状态的日志
                 const recentLog = await prisma.apiCallLog.findFirst({
                     where: {
                         userId: user.id,
@@ -48,10 +47,14 @@ export async function GET(
                     },
                     orderBy: {
                         createdAt: 'desc'
+                    },
+                    include: {
+                        model: true
                     }
                 })
 
                 if (recentLog) {
+                    // 更新日志状态
                     await prisma.apiCallLog.update({
                         where: { id: recentLog.id },
                         data: {
@@ -59,6 +62,49 @@ export async function GET(
                             errorMessage: taskStatus.error
                         }
                     })
+
+                    // 如果任务失败，退还费用（精确退回到对应余额类型）
+                    if (taskStatus.status === 'failed' && recentLog.cost > 0) {
+                        const memberRefund = recentLog.memberCost || 0
+                        const permanentRefund = recentLog.permanentCost || 0
+                        const totalRefund = recentLog.cost
+
+                        // 分别退还到对应的余额类型
+                        await prisma.user.update({
+                            where: { id: user.id },
+                            data: {
+                                memberBalance: { increment: memberRefund },
+                                permanentBalance: { increment: permanentRefund },
+                                balance: { increment: totalRefund }
+                            }
+                        })
+
+                        // 获取退款后的余额
+                        const updatedUser = await prisma.user.findUnique({
+                            where: { id: user.id }
+                        })
+
+                        // 创建退款交易记录（包含详情）
+                        const refundDetails = []
+                        if (memberRefund > 0) refundDetails.push(`会员${memberRefund}点`)
+                        if (permanentRefund > 0) refundDetails.push(`永久${permanentRefund}点`)
+                        const refundDesc = refundDetails.length > 0
+                            ? `（${refundDetails.join('+')}）`
+                            : ''
+
+                        await prisma.transaction.create({
+                            data: {
+                                userId: user.id,
+                                type: 'refund',
+                                amount: 0,
+                                points: totalRefund,
+                                balanceAfter: updatedUser?.balance || 0,
+                                description: `生成失败退款${refundDesc} - ${recentLog.model?.name || '未知模型'}`
+                            }
+                        })
+
+                        console.log(`已退还 ${totalRefund} 点给用户 ${user.id}（会员:${memberRefund}, 永久:${permanentRefund}）`)
+                    }
                 }
             }
         }

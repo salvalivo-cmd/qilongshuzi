@@ -32,6 +32,12 @@ interface InputConfig {
 interface UIConfig {
     inputs: InputConfig[]
     outputType: 'image' | 'video'
+    durationPricing?: {
+        enabled: boolean
+        priceField?: string
+        prices: Record<string, number>
+        defaultPrice?: number
+    }
 }
 
 interface WaveSpeedGeneratorProps {
@@ -64,6 +70,22 @@ export function WaveSpeedGenerator({
             return null
         }
     })()
+
+    // 计算实际价格（支持时长定价）
+    const getActualPrice = (): number => {
+        if (!parsedConfig?.durationPricing?.enabled) return pricePerCall
+
+        const priceField = parsedConfig.durationPricing.priceField || 'duration'
+        const durationValue = formValues[priceField]
+
+        if (durationValue !== undefined) {
+            const durationKey = String(durationValue)
+            const price = parsedConfig.durationPricing.prices?.[durationKey]
+            if (price !== undefined) return price
+        }
+
+        return parsedConfig.durationPricing.defaultPrice ?? pricePerCall
+    }
 
     // 初始化默认值 - 只在首次渲染时执行
     useEffect(() => {
@@ -103,7 +125,9 @@ export function WaveSpeedGenerator({
                     setStatus('failed')
                     setError(data.error || '生成失败')
                     setGenerating(false)
-                    toast.error(data.error || '生成失败')
+                    toast.error(data.error || '生成失败', {
+                        description: '费用已自动退还到您的账户'
+                    })
                 }
             } catch (err) {
                 console.error('轮询错误:', err)
@@ -250,9 +274,16 @@ export function WaveSpeedGenerator({
                                     {input.options.map((opt, idx) => {
                                         const value = typeof opt === 'object' ? opt.value : opt
                                         const label = typeof opt === 'object' ? opt.label : opt
+                                        // 显示时长对应的价格
+                                        const showPrice = input.name === 'duration' &&
+                                            parsedConfig?.durationPricing?.enabled &&
+                                            parsedConfig.durationPricing.prices?.[String(value)]
+                                        const priceLabel = showPrice
+                                            ? ` (${parsedConfig!.durationPricing!.prices[String(value)]} 点)`
+                                            : ''
                                         return (
                                             <SelectItem key={idx} value={value.toString()} className="text-white hover:bg-slate-800">
-                                                {label}
+                                                {label}{priceLabel}
                                             </SelectItem>
                                         )
                                     })}
@@ -332,7 +363,7 @@ export function WaveSpeedGenerator({
                         ) : (
                             <>
                                 <Play className="w-4 h-4 mr-2" />
-                                开始生成 - 消耗 {pricePerCall} 点
+                                开始生成 - 消耗 {getActualPrice()} 点
                             </>
                         )}
                     </Button>
