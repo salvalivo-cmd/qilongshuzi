@@ -56,7 +56,22 @@ export function ResultViewer({
             const url = window.URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url
-            a.download = `wavespeed-${Date.now()}.${result.type === 'image' ? 'png' : 'mp4'}`
+
+            // 尝试从 URL 中提取原始文件名（针对代理链接）
+            let downloadName = `wavespeed-${Date.now()}.${result.type === 'image' ? 'png' : 'mp4'}`
+            if (result.url.includes('/api/proxy?url=')) {
+                try {
+                    const originalUrl = new URLSearchParams(result.url.split('?')[1]).get('url')
+                    if (originalUrl) {
+                        const extractedName = originalUrl.split('/').pop()
+                        if (extractedName) downloadName = extractedName
+                    }
+                } catch (e) {
+                    console.error('解析代理文件名失败:', e)
+                }
+            }
+
+            a.download = downloadName
             document.body.appendChild(a)
             a.click()
             document.body.removeChild(a)

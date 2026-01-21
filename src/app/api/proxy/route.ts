@@ -35,6 +35,10 @@ export async function GET(request: NextRequest) {
         headers.set('Content-Type', contentType)
         headers.set('Cache-Control', 'public, max-age=31536000, immutable') // 长期缓存资源
 
+        // 提取文件名用于下载
+        const filename = targetUrl.split('/').pop() || 'file'
+        headers.set('Content-Disposition', `inline; filename="${filename}"`)
+
         // 如果是视频，支持分片请求 (Range) - 这里简单处理，Next.js App Router 默认支持 Web Stream
         if (response.headers.get('accept-ranges')) {
             headers.set('Accept-Ranges', 'bytes')
