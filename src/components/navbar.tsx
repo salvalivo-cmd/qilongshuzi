@@ -10,9 +10,8 @@ export function Navbar() {
     const router = useRouter();
     const { data: session } = useSession();
 
-    const handleLogout = async () => {
-        await signOut({ redirect: false });
-        router.push("/");
+    const handleLogout = () => {
+        signOut({ callbackUrl: "/" });
     };
 
     return (
