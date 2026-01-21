@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 
 // 套餐数据（与前端保持一致）
 const packages: Record<string, {
@@ -50,11 +50,41 @@ export async function POST(request: NextRequest) {
             // 点数充值
             newBalance = user.balance + (pkg.points || 0);
         } else if (pkg.type === "monthly") {
+            // 检查是否在会员有效期内已购买过订阅
+            const now = new Date();
+
+            if (user.memberExpiry && user.memberExpiry > now) {
+                // 用户当前是有效会员，检查是否在本期间内购买过
+                // 计算当前会员周期开始时间（假设都是30天周期）
+                const currentPeriodStart = new Date(user.memberExpiry.getTime() - (pkg.duration || 30) * 24 * 60 * 60 * 1000);
+
+                // 查找在当前周期内的订阅购买记录
+                const recentSubscription = await prisma.transaction.findFirst({
+                    where: {
+                        userId: user.id,
+                        type: 'subscribe',
+                        createdAt: {
+                            gte: currentPeriodStart
+                        }
+                    },
+                    orderBy: {
+                        createdAt: 'desc'
+                    }
+                });
+
+                if (recentSubscription) {
+                    const expiryDate = user.memberExpiry.toLocaleDateString('zh-CN');
+                    return NextResponse.json({
+                        error: `您已是会员，有效期至 ${expiryDate}，有效期内不可重复购买订阅套餐`,
+                        memberExpiry: user.memberExpiry
+                    }, { status: 400 });
+                }
+            }
+
             // 月卡会员
             newBalance = user.balance + (pkg.points || 0);
             memberLevel = pkg.memberLevel || 1;
             // 设置会员到期时间
-            const now = new Date();
             if (memberExpiry && memberExpiry > now) {
                 // 续期
                 memberExpiry = new Date(memberExpiry.getTime() + (pkg.duration || 30) * 24 * 60 * 60 * 1000);

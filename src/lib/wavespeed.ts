@@ -1,8 +1,8 @@
-// WaveSpeed AI API 工具函数
-import { prisma } from './prisma'
+// WaveSpeed AI API Tools
+import { prisma } from './db'
 
 /**
- * 获取 WaveSpeed API Key
+ * Get WaveSpeed API Key
  */
 export async function getWaveSpeedApiKey(): Promise<string> {
     const setting = await prisma.systemSetting.findUnique({
@@ -10,64 +10,79 @@ export async function getWaveSpeedApiKey(): Promise<string> {
     })
 
     if (!setting?.value) {
-        throw new Error('WaveSpeed API Key 未配置')
+        throw new Error('WaveSpeed API Key not configured')
     }
 
     return setting.value
 }
 
 /**
- * 调用 WaveSpeed API 生成任务
+ * Call WaveSpeed API to create a task
  */
 export async function createWaveSpeedTask(params: {
     modelUuid: string
     prompt: string
     image?: string
     parameters?: Record<string, any>
+    enableBase64Output?: boolean
 }): Promise<{ taskId: string }> {
     const apiKey = await getWaveSpeedApiKey()
-    const { modelUuid, prompt, image, parameters = {} } = params
+    const { modelUuid, prompt, image, parameters = {}, enableBase64Output = false } = params
 
-    const response = await fetch(
-        `https://api.wavespeed.ai/api/v3/${modelUuid}`,
-        {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${apiKey}`,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                prompt,
-                ...(image && { image }),
-                ...parameters
-            })
-        }
-    )
+    // Internal function to attempt request
+    const attemptRequest = async (useBase64: boolean) => {
+        return fetch(
+            `https://api.wavespeed.ai/api/v3/${modelUuid}`,
+            {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    prompt,
+                    ...(image && { image }),
+                    ...parameters,
+                    ...(useBase64 && { enable_base64_output: true })
+                })
+            }
+        )
+    }
+
+    // First attempt (may include BASE64 param)
+    let response = await attemptRequest(enableBase64Output)
+
+    // If BASE64 was enabled but request failed, fallback to URL mode
+    if (!response.ok && enableBase64Output) {
+        console.warn('[WaveSpeed] BASE64 mode failed, falling back to URL mode')
+        response = await attemptRequest(false)
+    }
 
     if (!response.ok) {
         const error = await response.json().catch(() => ({}))
         throw new Error(
-            `WaveSpeed API 调用失败: ${response.status} ${error.message || response.statusText}`
+            `WaveSpeed API call failed: ${response.status} ${error.message || response.statusText}`
         )
     }
 
     const data = await response.json()
-    console.log('WaveSpeed 创建任务响应:', JSON.stringify(data, null, 2))
+    console.log('WaveSpeed create task response:', JSON.stringify(data, null, 2))
 
-    // WaveSpeed API 返回格式: { code: 200, data: { id: '...' } }
+    // WaveSpeed API response format: { code: 200, data: { id: '...' } }
     const taskId = data.data?.id || data.task_id || data.id
-    console.log('提取的 taskId:', taskId)
+    console.log('Extracted taskId:', taskId)
     return { taskId }
 }
 
 /**
- * 查询 WaveSpeed 任务状态
+ * Query WaveSpeed task status
  */
 export async function getWaveSpeedTaskStatus(taskId: string): Promise<{
     status: 'processing' | 'completed' | 'failed'
     result?: {
         type: 'image' | 'video'
         url: string
+        isBase64?: boolean
         thumbnail?: string
     }
     error?: string
@@ -84,18 +99,14 @@ export async function getWaveSpeedTaskStatus(taskId: string): Promise<{
     )
 
     if (!response.ok) {
-        throw new Error(`查询任务状态失败: ${response.status}`)
+        throw new Error(`Failed to get task status: ${response.status}`)
     }
 
     const data = await response.json()
+    console.log('WaveSpeed API response:', JSON.stringify(data, null, 2))
 
-    // 调试：输出原始响应数据
-    console.log('WaveSpeed API 响应:', JSON.stringify(data, null, 2))
-
-    // WaveSpeed API 返回格式: { data: { status: '...', outputs: [...] } }
     const taskData = data.data || data
 
-    // 映射 WaveSpeed 的状态到我们的格式
     let status: 'processing' | 'completed' | 'failed'
     if (taskData.status === 'succeeded' || taskData.status === 'completed') {
         status = 'completed'
@@ -107,8 +118,25 @@ export async function getWaveSpeedTaskStatus(taskId: string): Promise<{
 
     const result = status === 'completed' && taskData.outputs && taskData.outputs.length > 0 ? {
         type: taskData.model?.includes('video') ? 'video' as const : 'image' as const,
-        url: taskData.outputs[0],
-        thumbnail: taskData.thumbnail_url
+        url: (() => {
+            const output = taskData.outputs[0]
+            const isBase64 = typeof output === 'string' && !output.startsWith('http')
+            if (isBase64 && !taskData.model?.includes('video')) {
+                // 如果已经有 data: 前缀，直接返回，否则添加前缀
+                return output.startsWith('data:') ? output : `data:image/png;base64,${output}`
+            }
+
+            // 如果是第三方链接 (CloudFront)，使用我们的 API Proxy 转发
+            if (typeof output === 'string' && output.startsWith('http')) {
+                return `/api/proxy?url=${encodeURIComponent(output)}`
+            }
+
+            return output
+        })(),
+        isBase64: typeof taskData.outputs[0] === 'string' && !taskData.outputs[0].startsWith('http'),
+        thumbnail: taskData.thumbnail_url?.startsWith('http')
+            ? `/api/proxy?url=${encodeURIComponent(taskData.thumbnail_url)}`
+            : taskData.thumbnail_url
     } : undefined
 
     return {

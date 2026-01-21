@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     // ⚠️ 忽略 ESLint 报错
     ignoreDuringBuilds: true,
   },
+  serverExternalPackages: ['@prisma/client'],
 } as any;
 
 export default nextConfig;

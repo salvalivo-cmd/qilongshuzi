@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 
 // WaveSpeed API 基础 URL
 const WAVESPEED_API_BASE = "https://api.wavespeed.ai/api/v3";

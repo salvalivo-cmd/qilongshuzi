@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
-import { prisma } from '@/lib/prisma'
+import { prisma } from '@/lib/db'
 import { createWaveSpeedTask } from '@/lib/wavespeed'
 
 export async function POST(req: NextRequest) {
@@ -115,12 +115,13 @@ export async function POST(req: NextRequest) {
             )
         }
 
-        // 6. 调用 WaveSpeed API
+        // 6. 调用 WaveSpeed API（根据模型配置决定是否使用 BASE64）
         const { taskId } = await createWaveSpeedTask({
             modelUuid: model.wavespeedModel,
             prompt,
             image,
-            parameters
+            parameters,
+            enableBase64Output: model.enableBase64Output  // 使用模型配置
         })
 
         // 7. 扣除点数（优先扣除会员点数）

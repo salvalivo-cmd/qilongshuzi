@@ -40,8 +40,19 @@ export function ResultViewer({
         if (!result?.url) return
 
         try {
-            const response = await fetch(result.url)
-            const blob = await response.blob()
+            let blob: Blob
+
+            // 检测是否为BASE64 data URI
+            if (result.url.startsWith('data:')) {
+                // BASE64 格式：直接从 data URI 创建 blob
+                const response = await fetch(result.url)
+                blob = await response.blob()
+            } else {
+                // URL 格式：通过网络请求获取
+                const response = await fetch(result.url)
+                blob = await response.blob()
+            }
+
             const url = window.URL.createObjectURL(blob)
             const a = document.createElement('a')
             a.href = url

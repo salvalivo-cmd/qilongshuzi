@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -225,7 +225,6 @@ export default async function ModelsPage({
                                                                     </Badge>
                                                                 )}
                                                             </div>
-                                                            <p className="text-sm text-slate-500">{model.provider}</p>
                                                         </div>
                                                     </div>
                                                     <Badge

@@ -2,10 +2,12 @@
 
 generator client {
   provider = "prisma-client-js"
+  engineType = "library"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // 用户模型
@@ -87,6 +89,7 @@ model AIModel {
   icon            String?                    // 图标名称
   color           String?                    // 渐变色配置
   features        String?                    // 特性(JSON数组)
+  enableBase64Output Boolean @default(false)  // 是否使用 BASE64 输出（仅 API）
   isHot           Boolean   @default(false)  // 是否热门
   isActive        Boolean   @default(true)
   groupId         String?                    // 分组ID
@@ -112,6 +115,9 @@ model ApiCallLog {
   permanentCost Float    @default(0)    // 从永久余额扣除的金额
   status        String                  // success | failed | processing
   errorMessage  String?
+  resultType    String?                 // 'image' | 'video' | null
+  resultUrl     String?                 // 生成内容的 URL
+  thumbnail     String?                 // 视频缩略图
   createdAt     DateTime @default(now())
 }
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { getWaveSpeedTaskStatus } from '@/lib/wavespeed'
-import { prisma } from '@/lib/prisma'
+import { prisma } from '@/lib/db'
 
 export async function GET(
     req: NextRequest,
@@ -54,12 +54,22 @@ export async function GET(
                 })
 
                 if (recentLog) {
-                    // 更新日志状态
+                    // 更新日志状态并保存生成结果
                     await prisma.apiCallLog.update({
                         where: { id: recentLog.id },
                         data: {
                             status: taskStatus.status === 'completed' ? 'success' : 'failed',
-                            errorMessage: taskStatus.error
+                            errorMessage: taskStatus.error,
+                            // 保存生成结果（如果成功）
+                            resultType: taskStatus.status === 'completed' && taskStatus.result?.type
+                                ? taskStatus.result.type
+                                : null,
+                            resultUrl: taskStatus.status === 'completed' && taskStatus.result?.url
+                                ? taskStatus.result.url
+                                : null,
+                            thumbnail: taskStatus.status === 'completed' && taskStatus.result?.thumbnail
+                                ? taskStatus.result.thumbnail
+                                : null
                         }
                     })
 

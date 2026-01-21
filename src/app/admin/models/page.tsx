@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
     Dialog,
@@ -66,6 +67,7 @@ interface AIModel {
     uiConfig: string | null;
     isActive: boolean;
     isHot: boolean;
+    enableBase64Output: boolean;  // 新增：是否启用 BASE64 输出
 }
 
 export default function AdminModelsPage() {
@@ -81,6 +83,7 @@ export default function AdminModelsPage() {
     const [editGroupId, setEditGroupId] = useState("");
     const [editWavespeedModel, setEditWavespeedModel] = useState("");
     const [saving, setSaving] = useState(false);
+    const [editEnableBase64Output, setEditEnableBase64Output] = useState(false);  // BASE64 输出开关
 
     // 新增模型弹窗
     const [showAddModelDialog, setShowAddModelDialog] = useState(false);
@@ -143,6 +146,7 @@ export default function AdminModelsPage() {
         setEditPrice(model.pricePerCall.toString());
         setEditGroupId(model.groupId || "none");
         setEditWavespeedModel(model.wavespeedModel || "");
+        setEditEnableBase64Output(model.enableBase64Output || false);  // 设置 BASE64 开关状态
     };
 
     const handleSaveModel = async () => {
@@ -164,6 +168,7 @@ export default function AdminModelsPage() {
                     pricePerCall: price,
                     groupId: editGroupId === "none" ? null : editGroupId,
                     wavespeedModel: editWavespeedModel || null,
+                    enableBase64Output: editEnableBase64Output,  // 保存 BASE64 配置
                 }),
             });
 
@@ -172,7 +177,7 @@ export default function AdminModelsPage() {
                 setModels((prev) =>
                     prev.map((m) =>
                         m.id === editModel.id
-                            ? { ...m, pricePerCall: price, groupId: editGroupId === "none" ? null : editGroupId, wavespeedModel: editWavespeedModel || null }
+                            ? { ...m, pricePerCall: price, groupId: editGroupId === "none" ? null : editGroupId, wavespeedModel: editWavespeedModel || null, enableBase64Output: editEnableBase64Output }
                             : m
                     )
                 );
@@ -708,6 +713,22 @@ export default function AdminModelsPage() {
                             <p className="text-xs text-slate-500">
                                 API 端点: https://api.wavespeed.ai/api/v3/{"{model}"}
                             </p>
+                        </div>
+                        <div className="flex items-center space-x-2 p-4 rounded-lg bg-slate-800/50 border border-slate-700">
+                            <Checkbox
+                                id="enable-base64"
+                                checked={editEnableBase64Output}
+                                onCheckedChange={(checked) => setEditEnableBase64Output(!!checked)}
+                                className="border-slate-600"
+                            />
+                            <div className="flex-1">
+                                <Label htmlFor="enable-base64" className="text-slate-300 cursor-pointer">
+                                    启用 BASE64 输出
+                                </Label>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    直接返回 BASE64 编码内容，而非托管 URL（仅限 API）
+                                </p>
+                            </div>
                         </div>
                     </div>
                     <DialogFooter>

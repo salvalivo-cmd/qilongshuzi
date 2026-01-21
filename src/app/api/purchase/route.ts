@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 
 // 购买套餐
 export async function POST(request: NextRequest) {
@@ -65,6 +65,35 @@ export async function POST(request: NextRequest) {
                 },
             });
         } else if (pkg.type === "monthly") {
+            // 检查是否在会员有效期内已购买过订阅
+            if (user.memberBalanceExpiry && user.memberBalanceExpiry > now) {
+                // 用户当前是有效会员，检查是否在本期间内购买过
+                const duration = pkg.duration || 30;
+                // 计算当前会员周期开始时间
+                const currentPeriodStart = new Date(user.memberBalanceExpiry.getTime() - duration * 24 * 60 * 60 * 1000);
+
+                // 查找在当前周期内的订阅购买记录
+                const recentSubscription = await prisma.transaction.findFirst({
+                    where: {
+                        userId: user.id,
+                        type: 'subscribe',
+                        createdAt: {
+                            gte: currentPeriodStart
+                        }
+                    },
+                    orderBy: {
+                        createdAt: 'desc'
+                    }
+                });
+
+                if (recentSubscription) {
+                    const expiryDateStr = user.memberBalanceExpiry.toLocaleDateString('zh-CN');
+                    return NextResponse.json({
+                        error: `您已是会员，有效期至 ${expiryDateStr}，有效期内不可重复购买订阅套餐`
+                    }, { status: 400 });
+                }
+            }
+
             // 会员订阅类套餐：增加会员点数，设置过期时间
             const duration = pkg.duration || 30; // 默认30天
             const expiryDate = new Date(now.getTime() + duration * 24 * 60 * 60 * 1000);
@@ -90,11 +119,11 @@ export async function POST(request: NextRequest) {
                 },
             });
 
-            // 记录交易
+            // 记录交易（使用 subscribe 类型以便后续检查）
             await prisma.transaction.create({
                 data: {
                     userId: user.id,
-                    type: "recharge",
+                    type: "subscribe",
                     amount: points,
                     description: `购买${pkg.name}，获得 ${points} 会员点数（${duration}天有效）`,
                 },

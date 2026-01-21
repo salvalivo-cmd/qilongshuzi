@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma } from "@/lib/db";
 
 // 获取所有模型
 export async function GET() {
@@ -49,7 +49,7 @@ export async function PUT(request: NextRequest) {
             return NextResponse.json({ error: "无权操作" }, { status: 403 });
         }
 
-        const { id, pricePerCall, isActive, groupId, wavespeedModel, templateUrl, uiConfig } = await request.json();
+        const { id, pricePerCall, isActive, groupId, wavespeedModel, templateUrl, uiConfig, enableBase64Output } = await request.json();
 
         if (!id) {
             return NextResponse.json({ error: "模型 ID 必填" }, { status: 400 });
@@ -64,6 +64,7 @@ export async function PUT(request: NextRequest) {
                 ...(wavespeedModel !== undefined && { wavespeedModel }),
                 ...(templateUrl !== undefined && { templateUrl }),
                 ...(uiConfig !== undefined && { uiConfig }),
+                ...(enableBase64Output !== undefined && { enableBase64Output }),
             },
         });
 
