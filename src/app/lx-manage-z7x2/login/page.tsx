@@ -40,7 +40,7 @@ export default function AdminLoginPage() {
 
                 if (data.isAdmin) {
                     toast.success("登录成功");
-                    router.push("/admin");
+                    router.push("/lx-manage-z7x2");
                 } else {
                     toast.error("您没有管理员权限");
                     // 登出非管理员用户

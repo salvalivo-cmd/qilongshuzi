@@ -157,7 +157,7 @@ export default async function AdminStatsPage() {
                         </Badge>
                     </Link>
 
-                    <Link href="/admin">
+                    <Link href="/lx-manage-z7x2">
                         <Button variant="ghost" className="text-slate-300 hover:text-white">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             返回

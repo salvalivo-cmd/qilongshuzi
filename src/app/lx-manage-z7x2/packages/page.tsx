@@ -83,16 +83,16 @@ export default function AdminPackagesPage() {
         try {
             const res = await fetch("/api/auth/check-admin");
             if (!res.ok) {
-                router.push("/admin/login");
+                router.push("/lx-manage-z7x2/login");
             }
         } catch {
-            router.push("/admin/login");
+            router.push("/lx-manage-z7x2/login");
         }
     };
 
     const fetchPackages = async () => {
         try {
-            const res = await fetch("/api/admin/packages");
+            const res = await fetch("/api/lx-manage-z7x2/packages");
             if (res.ok) {
                 const data = await res.json();
                 setPackages(data.packages);
@@ -120,7 +120,7 @@ export default function AdminPackagesPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/packages", {
+            const res = await fetch("/api/lx-manage-z7x2/packages", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -150,7 +150,7 @@ export default function AdminPackagesPage() {
 
     const handleToggleActive = async (pkg: PackageItem) => {
         try {
-            const res = await fetch("/api/admin/packages", {
+            const res = await fetch("/api/lx-manage-z7x2/packages", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -181,7 +181,7 @@ export default function AdminPackagesPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/packages", {
+            const res = await fetch("/api/lx-manage-z7x2/packages", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -235,7 +235,7 @@ export default function AdminPackagesPage() {
                         </Badge>
                     </Link>
 
-                    <Link href="/admin">
+                    <Link href="/lx-manage-z7x2">
                         <Button variant="ghost" className="text-slate-300 hover:text-white">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             返回

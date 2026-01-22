@@ -122,8 +122,8 @@ export default function AdminModelsPage() {
     const fetchData = async () => {
         try {
             const [modelsRes, groupsRes] = await Promise.all([
-                fetch("/api/admin/models"),
-                fetch("/api/admin/groups"),
+                fetch("/api/lx-manage-z7x2/models"),
+                fetch("/api/lx-manage-z7x2/groups"),
             ]);
             const modelsData = await modelsRes.json();
             const groupsData = await groupsRes.json();
@@ -160,7 +160,7 @@ export default function AdminModelsPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/models", {
+            const res = await fetch("/api/lx-manage-z7x2/models", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -195,7 +195,7 @@ export default function AdminModelsPage() {
 
     const handleToggleActive = async (model: AIModel) => {
         try {
-            const res = await fetch("/api/admin/models", {
+            const res = await fetch("/api/lx-manage-z7x2/models", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -226,7 +226,7 @@ export default function AdminModelsPage() {
 
         setDeleting(true);
         try {
-            const res = await fetch(`/api/admin/models?id=${deleteModel.id}`, {
+            const res = await fetch(`/api/lx-manage-z7x2/models?id=${deleteModel.id}`, {
                 method: "DELETE",
             });
 
@@ -255,7 +255,7 @@ export default function AdminModelsPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/groups", {
+            const res = await fetch("/api/lx-manage-z7x2/groups", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(groupForm),
@@ -296,7 +296,7 @@ export default function AdminModelsPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/groups", {
+            const res = await fetch("/api/lx-manage-z7x2/groups", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ id: editGroup.id, ...groupForm }),
@@ -325,7 +325,7 @@ export default function AdminModelsPage() {
         if (!confirm(`确定删除分组 "${group.name}"？该分组下的模型将变为无分组状态。`)) return;
 
         try {
-            const res = await fetch(`/api/admin/groups?id=${group.id}`, {
+            const res = await fetch(`/api/lx-manage-z7x2/groups?id=${group.id}`, {
                 method: "DELETE",
             });
 
@@ -350,7 +350,7 @@ export default function AdminModelsPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/models", {
+            const res = await fetch("/api/lx-manage-z7x2/models", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -413,7 +413,7 @@ export default function AdminModelsPage() {
 
         setQuickAddLoading(true);
         try {
-            const res = await fetch("/api/admin/models", {
+            const res = await fetch("/api/lx-manage-z7x2/models", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -465,7 +465,7 @@ export default function AdminModelsPage() {
                         </Badge>
                     </Link>
 
-                    <Link href="/admin">
+                    <Link href="/lx-manage-z7x2">
                         <Button variant="ghost" className="text-slate-300 hover:text-white">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             返回

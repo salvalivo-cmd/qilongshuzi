@@ -79,7 +79,7 @@ export default function AdminUsersPage() {
         try {
             const q = searchParams.get("q") || "";
             const p = searchParams.get("page") || "1";
-            const res = await fetch(`/api/admin/users/list?q=${encodeURIComponent(q)}&page=${p}`);
+            const res = await fetch(`/api/lx-manage-z7x2/users/list?q=${encodeURIComponent(q)}&page=${p}`);
             const data = await res.json();
             if (res.ok) {
                 setUsers(data.users || []);
@@ -97,13 +97,13 @@ export default function AdminUsersPage() {
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        router.push(`/admin/users?q=${encodeURIComponent(query)}`);
+        router.push(`/lx-manage-z7x2/users?q=${encodeURIComponent(query)}`);
     };
 
     const handleAction = async (userId: string, action: string) => {
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/users", {
+            const res = await fetch("/api/lx-manage-z7x2/users", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -169,7 +169,7 @@ export default function AdminUsersPage() {
                         </Badge>
                     </Link>
 
-                    <Link href="/admin">
+                    <Link href="/lx-manage-z7x2">
                         <Button variant="ghost" className="text-slate-300 hover:text-white">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             返回
@@ -320,14 +320,14 @@ export default function AdminUsersPage() {
                                         <p className="text-sm text-slate-400">第 {page} / {totalPages} 页</p>
                                         <div className="flex gap-2">
                                             {page > 1 && (
-                                                <Link href={`/admin/users?q=${query}&page=${page - 1}`}>
+                                                <Link href={`/lx-manage-z7x2/users?q=${query}&page=${page - 1}`}>
                                                     <Button variant="outline" size="sm" className="border-slate-700">
                                                         上一页
                                                     </Button>
                                                 </Link>
                                             )}
                                             {page < totalPages && (
-                                                <Link href={`/admin/users?q=${query}&page=${page + 1}`}>
+                                                <Link href={`/lx-manage-z7x2/users?q=${query}&page=${page + 1}`}>
                                                     <Button variant="outline" size="sm" className="border-slate-700">
                                                         下一页
                                                     </Button>

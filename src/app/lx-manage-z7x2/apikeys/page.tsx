@@ -48,16 +48,16 @@ export default function AdminApiKeysPage() {
         try {
             const res = await fetch("/api/auth/check-admin");
             if (!res.ok) {
-                router.push("/admin/login");
+                router.push("/lx-manage-z7x2/login");
             }
         } catch {
-            router.push("/admin/login");
+            router.push("/lx-manage-z7x2/login");
         }
     };
 
     const fetchSettings = async () => {
         try {
-            const res = await fetch("/api/admin/settings");
+            const res = await fetch("/api/lx-manage-z7x2/settings");
             if (res.ok) {
                 const data = await res.json();
                 const wavespeedKey = data.settings.find((s: ApiKeySetting) => s.key === "wavespeed_api_key");
@@ -81,7 +81,7 @@ export default function AdminApiKeysPage() {
 
         setSaving(true);
         try {
-            const res = await fetch("/api/admin/settings", {
+            const res = await fetch("/api/lx-manage-z7x2/settings", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -121,7 +121,7 @@ export default function AdminApiKeysPage() {
             <nav className="sticky top-0 z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800">
                 <div className="container mx-auto px-4 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/admin" className="flex items-center gap-2">
+                        <Link href="/lx-manage-z7x2" className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
                                 <Sparkles className="w-4 h-4 text-white" />
                             </div>
@@ -132,7 +132,7 @@ export default function AdminApiKeysPage() {
                         <span className="text-slate-600">/</span>
                         <span className="text-slate-400">API Key 管理</span>
                     </div>
-                    <Link href="/admin">
+                    <Link href="/lx-manage-z7x2">
                         <Button variant="ghost" className="text-slate-400 hover:text-white">
                             <ArrowLeft className="w-4 h-4 mr-2" />
                             返回

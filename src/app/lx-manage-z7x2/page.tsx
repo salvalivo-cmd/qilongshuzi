@@ -24,7 +24,7 @@ export default async function AdminPage() {
     const session = await auth();
 
     if (!session?.user) {
-        redirect("/admin/login");
+        redirect("/lx-manage-z7x2/login");
     }
 
     // 检查是否为管理员
@@ -108,11 +108,11 @@ export default async function AdminPage() {
     ];
 
     const adminMenus = [
-        { name: "会员管理", icon: Users, href: "/admin/users", desc: "查看和管理所有会员" },
-        { name: "模型定价", icon: Bot, href: "/admin/models", desc: "设置各模型调用价格" },
-        { name: "套餐管理", icon: Package, href: "/admin/packages", desc: "管理充值套餐定价" },
-        { name: "数据统计", icon: BarChart3, href: "/admin/stats", desc: "查看详细数据报表" },
-        { name: "API Key", icon: Key, href: "/admin/apikeys", desc: "管理第三方 API 密钥" },
+        { name: "会员管理", icon: Users, href: "/lx-manage-z7x2/users", desc: "查看和管理所有会员" },
+        { name: "模型定价", icon: Bot, href: "/lx-manage-z7x2/models", desc: "设置各模型调用价格" },
+        { name: "套餐管理", icon: Package, href: "/lx-manage-z7x2/packages", desc: "管理充值套餐定价" },
+        { name: "数据统计", icon: BarChart3, href: "/lx-manage-z7x2/stats", desc: "查看详细数据报表" },
+        { name: "API Key", icon: Key, href: "/lx-manage-z7x2/apikeys", desc: "管理第三方 API 密钥" },
     ];
 
     return (
@@ -190,7 +190,7 @@ export default async function AdminPage() {
                             <CardTitle className="text-white">最近注册用户</CardTitle>
                             <CardDescription>新注册的会员信息</CardDescription>
                         </div>
-                        <Link href="/admin/users">
+                        <Link href="/lx-manage-z7x2/users">
                             <Button variant="ghost" size="sm" className="text-purple-400 hover:text-purple-300">
                                 查看全部
                                 <ArrowUpRight className="w-4 h-4 ml-1" />
