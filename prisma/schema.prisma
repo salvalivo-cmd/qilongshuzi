@@ -1,4 +1,4 @@
-// 灵慧智慧 AI 平台 - 数据库模型
+// 奇龙数字 AI 平台 - 数据库模型
 
 generator client {
   provider = "prisma-client-js"

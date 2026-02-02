@@ -14,7 +14,7 @@ import "./globals.css";
 // });
 
 export const metadata: Metadata = {
-  title: "灵慧智慧 - AI 大模型协同应用平台",
+  title: "奇龙数字 - AI 大模型协同应用平台",
   description: "一站式 AI 大模型服务平台，提供多种大模型调用、灵活计费、便捷管理",
   keywords: ["AI", "大模型", "人工智能", "智能助手", "API"],
 };

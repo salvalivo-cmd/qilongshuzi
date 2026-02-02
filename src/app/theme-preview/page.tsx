@@ -8,7 +8,7 @@ export default function ThemePreviewPage() {
 
             <div className="text-center space-y-4">
                 <h1 className="text-5xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-purple via-brand-pink to-brand-blue">
-                    灵慧 · 创世工坊 Theme Preview
+                    奇龙 · 创世工坊 Theme Preview
                 </h1>
                 <p className="text-muted-foreground text-xl">Neon Dreams v3.0</p>
             </div>

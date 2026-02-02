@@ -43,7 +43,7 @@ export default async function ModelsPage({
                         <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-purple to-brand-blue flex items-center justify-center">
                             <Sparkles className="w-4 h-4 text-white" />
                         </div>
-                        <span className="text-xl font-bold tracking-tight">灵慧智慧</span>
+                        <span className="text-xl font-bold tracking-tight">奇龙数字</span>
                     </Link>
 
                     <div className="flex items-center gap-4">

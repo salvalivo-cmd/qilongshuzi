@@ -36,7 +36,7 @@ interface MobileNavProps {
 const MENU_ITEMS = [
     { name: "概览", href: "/dashboard", icon: LayoutDashboard },
     { name: "创作历史", href: "/dashboard/history", icon: Images },
-    { name: "订阅与计费", href: "/dashboard/billing", icon: CreditCard },
+    { name: "账单明细", href: "/dashboard/transactions", icon: CreditCard },
     { name: "账户设置", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -49,7 +49,7 @@ export function MobileNav({ user }: MobileNavProps) {
                 <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-purple to-brand-blue flex items-center justify-center">
                     <Sparkles className="w-4 h-4 text-white" />
                 </div>
-                <span className="font-bold text-white">灵慧控制台</span>
+                <span className="font-bold text-white">奇龙控制台</span>
             </div>
 
             <Sheet>

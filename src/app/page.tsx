@@ -26,7 +26,7 @@ export default async function HomePage() {
               <Sparkles className="w-5 h-5 text-brand-purple animate-pulse" />
             </div>
             <span className="text-xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
-              灵慧智慧
+              奇龙数字
             </span>
           </Link>
 
@@ -80,7 +80,7 @@ export default async function HomePage() {
           </h1>
 
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-            从爆款带货短视频到二次元动漫，灵慧智慧为您提供一站式 AIGC 解决方案。
+            从爆款带货短视频到二次元动漫，奇龙数字为您提供一站式 AIGC 解决方案。
             <br className="hidden md:block" />
             释放创意潜能，让想象力一键落地。
           </p>

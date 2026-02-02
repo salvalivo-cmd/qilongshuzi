@@ -28,7 +28,7 @@ interface SidebarProps {
 const MENU_ITEMS = [
     { name: "概览", href: "/dashboard", icon: LayoutDashboard },
     { name: "创作历史", href: "/dashboard/history", icon: Images },
-    { name: "订阅与计费", href: "/dashboard/billing", icon: CreditCard },
+    { name: "账单明细", href: "/dashboard/transactions", icon: CreditCard },
     { name: "账户设置", href: "/dashboard/settings", icon: Settings },
 ];
 
@@ -44,7 +44,7 @@ export function Sidebar({ user }: SidebarProps) {
                         <Sparkles className="w-4 h-4 text-white" />
                     </div>
                     <span className="font-bold text-lg text-white group-hover:text-brand-purple transition-colors">
-                        灵慧控制台
+                        奇龙控制台
                     </span>
                 </Link>
             </div>
