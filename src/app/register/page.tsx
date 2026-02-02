@@ -114,7 +114,7 @@ export default function RegisterPage() {
                         <Sparkles className="w-6 h-6 text-white" />
                     </div>
                     <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                        加入灵犀智汇
+                        加入灵慧智慧
                     </CardTitle>
                     <CardDescription className="text-slate-400">
                         开启您的 AI 智能之旅

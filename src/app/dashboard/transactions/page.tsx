@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { formatPoints, formatDate } from "@/lib/helpers";
+import { formatPoints, formatDate } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export default async function TransactionsPage({
                             <Sparkles className="w-4 h-4 text-white" />
                         </div>
                         <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                            灵犀智汇
+                            灵慧智慧
                         </span>
                     </Link>
 

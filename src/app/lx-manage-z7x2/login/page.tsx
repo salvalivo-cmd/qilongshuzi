@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
                         <div className="flex items-center justify-center gap-2 mb-2">
                             <Sparkles className="w-5 h-5 text-purple-400" />
                             <span className="text-lg font-semibold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                                灵犀智汇
+                                灵慧智慧
                             </span>
                         </div>
                         <CardTitle className="text-2xl text-white">管理后台</CardTitle>

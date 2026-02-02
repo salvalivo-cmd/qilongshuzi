@@ -62,7 +62,7 @@ export default function LoginPage() {
                         欢迎回来
                     </CardTitle>
                     <CardDescription className="text-slate-400">
-                        登录灵犀智汇，继续您的 AI 之旅
+                        登录灵慧智慧，继续您的 AI 之旅
                     </CardDescription>
                 </CardHeader>
 

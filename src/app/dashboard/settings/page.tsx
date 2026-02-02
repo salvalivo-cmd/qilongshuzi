@@ -85,7 +85,7 @@ export default function UserSettingsPage() {
                                 <Sparkles className="w-4 h-4 text-white" />
                             </div>
                             <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                                灵犀智汇
+                                灵慧智慧
                             </span>
                         </div>
                     </Link>
@@ -171,7 +171,7 @@ export default function UserSettingsPage() {
 
                                 <div className="bg-purple-500/5 border border-purple-500/10 rounded-lg p-3 flex gap-3 text-xs text-purple-400/80">
                                     <AlertCircle className="w-4 h-4 shrink-0" />
-                                    <p>密码修改成功后，您需要重新登录灵犀智汇平台。</p>
+                                    <p>密码修改成功后，您需要重新登录灵慧智慧平台。</p>
                                 </div>
 
                                 <Button

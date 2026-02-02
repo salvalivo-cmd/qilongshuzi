@@ -1,7 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { formatPoints } from "@/lib/helpers";
+import { cn, formatPoints } from "@/lib/utils";
 import {
     TrendingUp,
     Zap,
