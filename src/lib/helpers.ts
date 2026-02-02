@@ -45,3 +45,12 @@ export function formatAmount(amount: number): string {
 export function formatPoints(points: number): string {
     return points.toLocaleString("zh-CN") + " 点";
 }
+
+import { auth } from "@/lib/auth";
+
+// 验证管理员权限
+export async function verifyAdmin(): Promise<boolean> {
+    const session = await auth();
+    // @ts-ignore
+    return session?.user?.role === "admin";
+}

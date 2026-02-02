@@ -1182,6 +1182,45 @@ export default function AdminModelsPage() {
                                             </div>
                                             <span className="text-xs text-slate-500">滑块选择 1-20</span>
                                         </div>
+
+                                        {/* 禁用安全检查器 */}
+                                        <div className="flex items-center justify-between pt-2 border-t border-slate-700/50">
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    id="add-disable-safety-checker"
+                                                    checked={(() => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : {};
+                                                            return cfg.inputs?.some((i: any) => i.name === 'enable_safety_checker');
+                                                        } catch { return false; }
+                                                    })()}
+                                                    onChange={(e) => {
+                                                        try {
+                                                            const cfg = modelForm.uiConfig ? JSON.parse(modelForm.uiConfig) : { inputs: [], outputType: 'image' };
+                                                            if (e.target.checked) {
+                                                                cfg.inputs = cfg.inputs || [];
+                                                                if (!cfg.inputs.some((i: any) => i.name === 'enable_safety_checker')) {
+                                                                    cfg.inputs.push({
+                                                                        name: 'enable_safety_checker',
+                                                                        type: 'checkbox',
+                                                                        label: '启用安全检查器',
+                                                                        default: true,
+                                                                        description: '禁用后可生成无内容限制的视频/图片'
+                                                                    });
+                                                                }
+                                                            } else {
+                                                                cfg.inputs = cfg.inputs?.filter((i: any) => i.name !== 'enable_safety_checker') || [];
+                                                            }
+                                                            setModelForm({ ...modelForm, uiConfig: JSON.stringify(cfg, null, 2) });
+                                                        } catch { }
+                                                    }}
+                                                    className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-purple-500 focus:ring-purple-500"
+                                                />
+                                                <label htmlFor="add-disable-safety-checker" className="text-sm text-white">安全检查器 (enable_safety_checker)</label>
+                                            </div>
+                                            <span className="text-xs text-orange-400">⚠️ NSFW 支持</span>
+                                        </div>
                                     </div>
                                     <p className="text-xs text-slate-500">
                                         勾选后会自动添加到界面配置中，可在下方 JSON 中调整详细参数

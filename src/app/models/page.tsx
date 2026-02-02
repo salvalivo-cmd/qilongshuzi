@@ -2,55 +2,12 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { ModelGalleryCard } from "@/components/ModelGalleryCard";
+import { FilterBar } from "@/components/ModelFilterBar";
 import {
     Sparkles,
-    Brain,
-    MessageSquare,
-    Image as ImageIcon,
-    Code2,
-    Video,
-    Music,
-    Zap,
-    ArrowRight,
-    Star,
-    Palette,
-    Layers,
+    Search
 } from "lucide-react";
-
-// 图标映射
-const iconMap: Record<string, React.ElementType> = {
-    Brain,
-    MessageSquare,
-    Image: ImageIcon,
-    Code2,
-    Video,
-    Music,
-    Palette,
-};
-
-interface ModelGroup {
-    id: string;
-    name: string;
-    slug: string;
-    icon: string | null;
-    color: string | null;
-    description: string | null;
-}
-
-interface AIModel {
-    id: string;
-    name: string;
-    provider: string;
-    pricePerCall: number;
-    description: string | null;
-    icon: string | null;
-    color: string | null;
-    features: string | null;
-    isHot: boolean;
-    group: ModelGroup | null;
-}
 
 export default async function ModelsPage({
     searchParams,
@@ -61,11 +18,12 @@ export default async function ModelsPage({
     const params = await searchParams;
     const activeGroup = params.group || "all";
 
-    // 从数据库获取分组和模型
+    // Data Fetching
     const [groups, models] = await Promise.all([
         prisma.modelGroup.findMany({
             where: { isActive: true },
             orderBy: { sortOrder: "asc" },
+            select: { id: true, name: true, icon: true } // Optimization
         }),
         prisma.aIModel.findMany({
             where: {
@@ -73,205 +31,83 @@ export default async function ModelsPage({
                 ...(activeGroup !== "all" && { groupId: activeGroup }),
             },
             orderBy: { sortOrder: "asc" },
-            include: { group: true },
         }),
     ]);
 
-    const currentGroup = groups.find((g) => g.id === activeGroup);
-
     return (
-        <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
-            {/* 导航栏 */}
-            <nav className="sticky top-0 z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800">
-                <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-                    <Link href="/" className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center">
+        <div className="min-h-screen bg-background text-foreground">
+            {/* 🔴 NAVIGATION (Consistent Header) */}
+            <nav className="fixed top-0 left-0 right-0 z-50 h-20 flex items-center border-b border-white/5 bg-background/80 backdrop-blur-xl">
+                <div className="container mx-auto px-6 flex items-center justify-between">
+                    <Link href="/" className="flex items-center gap-3 group">
+                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-purple to-brand-blue flex items-center justify-center">
                             <Sparkles className="w-4 h-4 text-white" />
                         </div>
-                        <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                            灵犀智汇
-                        </span>
+                        <span className="text-xl font-bold tracking-tight">灵慧智慧</span>
                     </Link>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-4">
                         {session ? (
-                            <>
-                                <Link href="/dashboard">
-                                    <Button variant="ghost" className="text-slate-300 hover:text-white">
-                                        个人中心
-                                    </Button>
-                                </Link>
-                                <form action="/api/auth/signout" method="POST">
-                                    <Button type="submit" variant="ghost" className="text-slate-400 hover:text-red-400">
-                                        退出
-                                    </Button>
-                                </form>
-                            </>
+                            <Link href="/dashboard">
+                                <Button className="glass-button rounded-full">控制台</Button>
+                            </Link>
                         ) : (
                             <Link href="/login">
-                                <Button className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700">
-                                    登录使用
-                                </Button>
+                                <Button className="bg-brand-purple hover:bg-brand-purple/90 rounded-full">登录</Button>
                             </Link>
                         )}
                     </div>
                 </div>
             </nav>
 
-            <div className="container mx-auto px-4 py-8">
-                <div className="flex gap-8">
-                    {/* 左侧分组导航 */}
-                    <aside className="w-64 shrink-0">
-                        <div className="sticky top-24">
-                            <div className="flex items-center gap-2 mb-6">
-                                <Layers className="w-5 h-5 text-purple-400" />
-                                <h2 className="text-lg font-semibold text-white">模型分类</h2>
-                            </div>
+            <main className="pt-28 pb-20 container mx-auto px-4 max-w-7xl">
 
-                            <nav className="space-y-2">
-                                <Link href="/models">
-                                    <div
-                                        className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${activeGroup === "all"
-                                            ? "bg-gradient-to-r from-purple-600/20 to-blue-600/20 border border-purple-500/30 text-white"
-                                            : "text-slate-400 hover:bg-slate-800/50 hover:text-white"
-                                            }`}
-                                    >
-                                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${activeGroup === "all"
-                                            ? "bg-gradient-to-br from-purple-500 to-blue-500"
-                                            : "bg-slate-800"
-                                            }`}>
-                                            <Brain className="w-5 h-5 text-white" />
-                                        </div>
-                                        <div>
-                                            <p className="font-medium">全部模型</p>
-                                            <p className="text-xs text-slate-500">{models.length} 个可用</p>
-                                        </div>
-                                    </div>
-                                </Link>
+                {/* 1. IMMERSIVE HEADER */}
+                <header className="mb-12 text-center relative">
+                    <h1 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight">
+                        <span className="block text-white mb-2">探索无限模型</span>
+                        <span className="bg-clip-text text-transparent bg-gradient-to-r from-brand-purple to-brand-blue">
+                            释放您的创造力
+                        </span>
+                    </h1>
 
-                                {groups.map((group) => {
-                                    const IconComponent = iconMap[group.icon || "Brain"] || Brain;
-                                    const isActive = activeGroup === group.id;
-                                    return (
-                                        <Link key={group.id} href={`/models?group=${group.id}`}>
-                                            <div
-                                                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${isActive
-                                                    ? `bg-gradient-to-r ${group.color || "from-purple-600"}/20 border border-purple-500/30 text-white`
-                                                    : "text-slate-400 hover:bg-slate-800/50 hover:text-white"
-                                                    }`}
-                                            >
-                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${isActive
-                                                    ? `bg-gradient-to-br ${group.color || "from-purple-500 to-blue-500"}`
-                                                    : "bg-slate-800"
-                                                    }`}>
-                                                    <IconComponent className="w-5 h-5 text-white" />
-                                                </div>
-                                                <div>
-                                                    <p className="font-medium">{group.name}</p>
-                                                    <p className="text-xs text-slate-500 truncate max-w-[120px]">
-                                                        {group.description}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </Link>
-                                    );
-                                })}
-                            </nav>
+                    {/* Big Glowing Search Bar */}
+                    <div className="max-w-2xl mx-auto relative group">
+                        <div className="absolute inset-0 bg-gradient-to-r from-brand-purple to-brand-blue blur-xl opacity-20 group-hover:opacity-30 transition-opacity rounded-full px-2" />
+                        <div className="relative flex items-center bg-white/5 border border-white/10 rounded-full px-6 py-4 backdrop-blur-md focus-within:bg-white/10 focus-within:border-white/20 transition-all">
+                            <Search className="w-5 h-5 text-slate-400 mr-3" />
+                            <input
+                                type="text"
+                                placeholder="搜索模型 (e.g. Sora, GPT-4, Midjourney)..."
+                                className="bg-transparent border-none outline-none text-white w-full placeholder:text-slate-500"
+                            />
                         </div>
-                    </aside>
+                    </div>
+                </header>
 
-                    {/* 右侧模型展示区 */}
-                    <main className="flex-1 min-w-0">
-                        {/* 标题区 */}
-                        <div className="mb-8">
-                            <h1 className="text-3xl font-bold mb-2">
-                                <span className="bg-gradient-to-r from-purple-400 to-blue-400 bg-clip-text text-transparent">
-                                    {currentGroup ? currentGroup.name : "探索 AI 模型"}
-                                </span>
-                            </h1>
-                            <p className="text-slate-400">
-                                {currentGroup
-                                    ? currentGroup.description
-                                    : "选择您需要的模型，开始创作。支持多种主流大模型，按需计费。"
-                                }
-                            </p>
-                        </div>
-
-                        {/* 模型网格 */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                            {models.map((model) => {
-                                const IconComponent = iconMap[model.icon || "Brain"] || Brain;
-                                const features = model.features ? JSON.parse(model.features) : [];
-
-                                return (
-                                    <Link key={model.id} href={`/models/${model.id}`}>
-                                        <Card className="bg-slate-900/50 border-slate-800 hover:border-purple-500/50 transition-all cursor-pointer group h-full">
-                                            <CardHeader className="pb-3">
-                                                <div className="flex items-start justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div
-                                                            className={`w-12 h-12 rounded-xl bg-gradient-to-br ${model.color || "from-purple-500 to-blue-500"
-                                                                } flex items-center justify-center group-hover:scale-110 transition-transform`}
-                                                        >
-                                                            <IconComponent className="w-6 h-6 text-white" />
-                                                        </div>
-                                                        <div>
-                                                            <div className="flex items-center gap-2">
-                                                                <CardTitle className="text-white text-lg">{model.name}</CardTitle>
-                                                                {model.isHot && (
-                                                                    <Badge className="bg-red-500/20 text-red-400 text-xs">
-                                                                        <Star className="w-3 h-3 mr-1" />
-                                                                        热门
-                                                                    </Badge>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                    <Badge
-                                                        variant="outline"
-                                                        className="border-purple-500/50 text-purple-400 shrink-0"
-                                                    >
-                                                        <Zap className="w-3 h-3 mr-1" />
-                                                        {model.pricePerCall} 点
-                                                    </Badge>
-                                                </div>
-                                            </CardHeader>
-                                            <CardContent className="pt-0">
-                                                <CardDescription className="text-slate-400 mb-3 line-clamp-2">
-                                                    {model.description}
-                                                </CardDescription>
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {features.slice(0, 3).map((feature: string) => (
-                                                            <span
-                                                                key={feature}
-                                                                className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-300"
-                                                            >
-                                                                {feature}
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                    <div className="flex items-center text-purple-400 text-sm group-hover:translate-x-1 transition-transform">
-                                                        使用
-                                                        <ArrowRight className="w-4 h-4 ml-1" />
-                                                    </div>
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-
-                        {models.length === 0 && (
-                            <div className="text-center py-20">
-                                <Brain className="w-16 h-16 mx-auto text-slate-600 mb-4" />
-                                <p className="text-slate-500">该分组暂无模型</p>
-                            </div>
-                        )}
-                    </main>
+                {/* 2. FILTER BAR */}
+                <div className="mb-8 sticky top-24 z-40 bg-background/50 backdrop-blur-md py-4 -mx-4 px-4 md:mx-0 md:px-0">
+                    <FilterBar groups={groups} />
                 </div>
-            </div>
+
+                {/* 3. MASONRY GRID */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {models.map((model) => (
+                        <ModelGalleryCard key={model.id} model={model} />
+                    ))}
+                </div>
+
+                {/* Empty State */}
+                {models.length === 0 && (
+                    <div className="text-center py-32 border border-dashed border-white/10 rounded-3xl bg-white/5">
+                        <Sparkles className="w-12 h-12 text-slate-500 mx-auto mb-4" />
+                        <p className="text-slate-400 text-lg">暂无相关模型</p>
+                        <Button variant="link" className="text-brand-purple mt-2">
+                            清除筛选
+                        </Button>
+                    </div>
+                )}
+            </main>
         </div>
     );
 }

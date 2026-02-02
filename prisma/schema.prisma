@@ -141,3 +141,29 @@ model SystemSetting {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// WaveSpeed API Key 管理
+model WavespeedApiKey {
+  id          String    @id @default(cuid())
+  name        String                        // Key 备注名称
+  apiKey      String    @unique             // API Key 值
+  balance     Float?                        // 最后查询的余额
+  currency    String    @default("USD")     // 货币类型
+  status      String    @default("active")  // active | insufficient | invalid | disabled
+  lastChecked DateTime?                     // 最后检查余额时间
+  lastUsed    DateTime?                     // 最后使用时间
+  errorCount  Int       @default(0)         // 连续错误次数
+  isActive    Boolean   @default(true)      // 是否启用
+  priority    Int       @default(0)         // 优先级（数值越大优先级越高）
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// 邀请码
+model InvitationCode {
+  id          String    @id @default(cuid())
+  code        String    @unique             // 邀请码
+  isUsed      Boolean   @default(false)     // 是否已使用
+  usedByUserId String?                      // 使用者 ID
+  createdAt   DateTime  @default(now())
+}

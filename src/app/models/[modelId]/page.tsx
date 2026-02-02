@@ -260,7 +260,6 @@ export default function ModelPlayground({
                             </div>
                             <div>
                                 <h1 className="text-lg font-semibold text-white">{model.name}</h1>
-                                <p className="text-xs text-slate-500">{model.provider}</p>
                             </div>
                         </div>
                     </div>

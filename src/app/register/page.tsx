@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
@@ -8,20 +8,40 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Phone, Lock, User, ArrowRight, Loader2 } from "lucide-react";
+import { Sparkles, Phone, Lock, User, ArrowRight, Loader2, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 export default function RegisterPage() {
     const router = useRouter();
     const [loading, setLoading] = useState(false);
+    const [configLoading, setConfigLoading] = useState(true);
+    const [requireInvitation, setRequireInvitation] = useState(true); // Default secure
+
     const [formData, setFormData] = useState({
         phone: "",
         username: "",
         password: "",
         confirmPassword: "",
+        invitationCode: "",
     });
 
-
+    // Check System Config
+    useEffect(() => {
+        const fetchConfig = async () => {
+            try {
+                const res = await fetch("/api/system-config/public");
+                if (res.ok) {
+                    const data = await res.json();
+                    setRequireInvitation(data.enableInvitationCode);
+                }
+            } catch (e) {
+                console.error("Failed to load system config", e);
+            } finally {
+                setConfigLoading(false);
+            }
+        };
+        fetchConfig();
+    }, []);
 
     // 提交注册
     const handleSubmit = async (e: React.FormEvent) => {
@@ -37,6 +57,11 @@ export default function RegisterPage() {
             return;
         }
 
+        if (requireInvitation && !formData.invitationCode) {
+            toast.error("请输入邀请码");
+            return;
+        }
+
         setLoading(true);
         try {
             const res = await fetch("/api/register", {
@@ -46,6 +71,7 @@ export default function RegisterPage() {
                     phone: formData.phone,
                     username: formData.username,
                     password: formData.password,
+                    invitationCode: formData.invitationCode,
                 }),
             });
 
@@ -114,7 +140,28 @@ export default function RegisterPage() {
                             </div>
                         </div>
 
-
+                        {/* 邀请码 (Conditional) */}
+                        {requireInvitation && (
+                            <div className="space-y-2 animate-in fade-in slide-in-from-top-2">
+                                <Label htmlFor="invitationCode" className="text-slate-300 flex items-center gap-2">
+                                    邀请码
+                                    <span className="text-xs text-brand-purple bg-brand-purple/10 px-2 py-0.5 rounded-full border border-brand-purple/20">必填</span>
+                                </Label>
+                                <div className="relative">
+                                    <Ticket className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                    <Input
+                                        id="invitationCode"
+                                        type="text"
+                                        placeholder="输入由于管理员分发的邀请码"
+                                        value={formData.invitationCode}
+                                        onChange={(e) => setFormData({ ...formData, invitationCode: e.target.value })}
+                                        className="pl-10 bg-slate-800/50 border-slate-700 text-white placeholder:text-slate-500 focus:border-purple-500 uppercase"
+                                        maxLength={10}
+                                        required={requireInvitation}
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {/* 用户名 */}
                         <div className="space-y-2">
@@ -170,7 +217,7 @@ export default function RegisterPage() {
                     <CardFooter className="flex flex-col gap-4">
                         <Button
                             type="submit"
-                            disabled={loading}
+                            disabled={loading || configLoading}
                             className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-semibold py-5"
                         >
                             {loading ? (

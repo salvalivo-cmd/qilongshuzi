@@ -6,6 +6,7 @@ import { formatAmount, formatDate } from "@/lib/helpers";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ConsumptionStats } from "@/components/ConsumptionStats";
 import {
     Sparkles,
     ShieldCheck,
@@ -268,6 +269,12 @@ export default async function AdminStatsPage() {
                         </div>
                     </CardContent>
                 </Card>
+
+                {/* 会员消费查询 */}
+                <div className="mt-8">
+                    <h2 className="text-lg font-semibold text-slate-300 mb-4">🔍 会员消费查询</h2>
+                    <ConsumptionStats />
+                </div>
             </div>
         </div>
     );

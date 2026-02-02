@@ -1,220 +1,160 @@
-import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcryptjs";
-import "dotenv/config";
+import { PrismaClient } from '@prisma/client'
 
-// 使用环境变量中的数据库路径
-const DATABASE_URL = process.env.POSTGRES_URL || process.env.DATABASE_URL!;
-console.log('📂 使用数据库:', DATABASE_URL);
-
-const ACCELERATE_URL = process.env.PRISMA_DATABASE_URL;
-const prisma = new PrismaClient({
-    ...(ACCELERATE_URL && { accelerateUrl: ACCELERATE_URL }),
-});
+const prisma = new PrismaClient()
 
 async function main() {
-    console.log("🌱 开始初始化数据库种子数据...");
+    console.log('Start seeding...')
 
-    // 初始化模型分组
+    // 1. Create Model Groups
     const groups = [
         {
-            id: "text-gen",
-            name: "文本生成",
-            slug: "text",
-            icon: "MessageSquare",
-            color: "from-blue-500 to-cyan-500",
-            description: "智能对话、文章创作、内容生成",
-            sortOrder: 1,
+            name: '爆款带货',
+            slug: 'e-commerce',
+            description: '针对电商短视频、带货图文优化的 AI 模型',
+            icon: 'ShoppingBag',
+            color: 'from-brand-green to-emerald-500',
+            sortOrder: 1
         },
         {
-            id: "image-gen",
-            name: "图像生成",
-            slug: "image",
-            icon: "Image",
-            color: "from-pink-500 to-rose-500",
-            description: "AI 绘画、图像创作、视觉设计",
-            sortOrder: 2,
+            name: '短剧制作',
+            slug: 'short-drama',
+            description: '专业影视级视频生成与分镜处理',
+            icon: 'Film',
+            color: 'from-brand-purple to-pink-500',
+            sortOrder: 2
         },
         {
-            id: "video-gen",
-            name: "视频生成",
-            slug: "video",
-            icon: "Video",
-            color: "from-purple-500 to-violet-500",
-            description: "文生视频、图生视频、视频编辑",
-            sortOrder: 3,
+            name: '动漫生成',
+            slug: 'anime',
+            description: '多种画风的角色生成与场景绘制',
+            icon: 'Palette',
+            color: 'from-brand-pink to-rose-400',
+            sortOrder: 3
         },
         {
-            id: "code-assist",
-            name: "代码助手",
-            slug: "code",
-            icon: "Code2",
-            color: "from-green-500 to-emerald-500",
-            description: "代码生成、调试、优化",
-            sortOrder: 4,
-        },
-        {
-            id: "audio-gen",
-            name: "音频生成",
-            slug: "audio",
-            icon: "Music",
-            color: "from-orange-500 to-amber-500",
-            description: "音乐创作、语音合成",
-            sortOrder: 5,
-        },
-    ];
+            name: '全能 AIGC',
+            slug: 'universal',
+            description: '通用的高质量图像与文本处理能力',
+            icon: 'Sparkles',
+            color: 'from-brand-blue to-indigo-500',
+            sortOrder: 4
+        }
+    ]
 
-    for (const group of groups) {
-        await prisma.modelGroup.upsert({
-            where: { id: group.id },
-            update: group,
-            create: group,
-        });
-        console.log(`  ✓ 分组 ${group.name} 已创建/更新`);
+    for (const groupData of groups) {
+        const group = await prisma.modelGroup.upsert({
+            where: { name: groupData.name },
+            update: groupData,
+            create: groupData
+        })
+
+        console.log(`Created/Updated Group: ${group.name}`)
+
+        // 3. Create Models for each group using aIModel (首字母小写 + AI 大写)
+        if (group.slug === 'e-commerce') {
+            await prisma.aIModel.upsert({
+                where: { id: 'model-ec-1' },
+                update: {},
+                create: {
+                    id: 'model-ec-1',
+                    name: '产品光影渲染器 v2',
+                    provider: 'wavespeed',
+                    wavespeedModel: 'fluxpro-v3',
+                    pricePerCall: 0.5,
+                    description: '让普通产品图瞬间拥有电影级光影',
+                    icon: 'Sun',
+                    color: 'from-brand-green to-emerald-400',
+                    features: JSON.stringify(['极致光影', '自动抠图', '电商专用']),
+                    isHot: true,
+                    groupId: group.id
+                }
+            })
+            await prisma.aIModel.upsert({
+                where: { id: 'model-ec-2' },
+                update: {},
+                create: {
+                    id: 'model-ec-2',
+                    name: 'AI 虚拟模特',
+                    provider: 'wavespeed',
+                    wavespeedModel: 'stable-diffusion-xl',
+                    pricePerCall: 1.0,
+                    description: '多种风格虚拟人物，完美穿搭展示',
+                    icon: 'UserCircle',
+                    color: 'from-emerald-400 to-teal-500',
+                    features: JSON.stringify(['全自动穿搭', '真实面容', '高产出']),
+                    groupId: group.id
+                }
+            })
+        }
+
+        if (group.slug === 'short-drama') {
+            await prisma.aIModel.upsert({
+                where: { id: 'model-sd-1' },
+                update: {},
+                create: {
+                    id: 'model-sd-1',
+                    name: '电影级分镜生成',
+                    provider: 'wavespeed',
+                    wavespeedModel: 'kling-v1',
+                    pricePerCall: 2.0,
+                    description: '根据剧本自动生成连贯分镜',
+                    icon: 'Clapperboard',
+                    color: 'from-brand-purple to-violet-500',
+                    features: JSON.stringify(['剧本理解', '色彩一致性', '快手大模型']),
+                    isHot: true,
+                    groupId: group.id
+                }
+            })
+        }
+
+        if (group.slug === 'anime') {
+            await prisma.aIModel.upsert({
+                where: { id: 'model-an-1' },
+                update: {},
+                create: {
+                    id: 'model-an-1',
+                    name: '赛博朋克 2077 风',
+                    provider: 'wavespeed',
+                    wavespeedModel: 'stable-diffusion-xl',
+                    pricePerCall: 0.8,
+                    description: '霓虹灯、高度细节的赛博美学渲染',
+                    icon: 'Cpu',
+                    color: 'from-brand-pink to-purple-600',
+                    features: JSON.stringify(['霓虹效果', '机械感', '高清']),
+                    groupId: group.id
+                }
+            })
+        }
+
+        if (group.slug === 'universal') {
+            await prisma.aIModel.upsert({
+                where: { id: 'model-un-1' },
+                update: {},
+                create: {
+                    id: 'model-un-1',
+                    name: '全能图像大师',
+                    provider: 'wavespeed',
+                    wavespeedModel: 'fluxpro-v3',
+                    pricePerCall: 1.0,
+                    description: '目前最强的通用图像生成方案',
+                    icon: 'Sparkles',
+                    color: 'from-brand-blue to-cyan-400',
+                    features: JSON.stringify(['高分辨率', '精准构图', '全能型']),
+                    isHot: true,
+                    groupId: group.id
+                }
+            })
+        }
     }
 
-    // 初始化 AI 模型定价数据
-    const models = [
-        {
-            id: "gpt-4o",
-            name: "GPT-4o",
-            provider: "OpenAI",
-            endpoint: "https://api.openai.com/v1/chat/completions",
-            pricePerCall: 5,
-            description: "OpenAI 最强大的多模态模型，支持文本、图像理解",
-            icon: "Brain",
-            color: "from-green-500 to-emerald-500",
-            features: JSON.stringify(["多模态理解", "128K 上下文", "高级推理"]),
-            isHot: true,
-            groupId: "text-gen",
-            sortOrder: 1,
-        },
-        {
-            id: "claude-3",
-            name: "Claude 3 Opus",
-            provider: "Anthropic",
-            endpoint: "https://api.anthropic.com/v1/messages",
-            pricePerCall: 4,
-            description: "出色的理解和推理能力，擅长复杂分析任务",
-            icon: "MessageSquare",
-            color: "from-orange-500 to-amber-500",
-            features: JSON.stringify(["深度分析", "200K 上下文", "长文写作"]),
-            isHot: true,
-            groupId: "text-gen",
-            sortOrder: 2,
-        },
-        {
-            id: "dalle-3",
-            name: "DALL·E 3",
-            provider: "OpenAI",
-            endpoint: "https://api.openai.com/v1/images/generations",
-            pricePerCall: 8,
-            description: "根据文字描述生成高质量创意图像",
-            icon: "Image",
-            color: "from-pink-500 to-rose-500",
-            features: JSON.stringify(["文生图", "高分辨率", "艺术风格"]),
-            isHot: false,
-            groupId: "image-gen",
-            sortOrder: 1,
-        },
-        {
-            id: "midjourney",
-            name: "Midjourney V6",
-            provider: "Midjourney",
-            endpoint: null,
-            pricePerCall: 10,
-            description: "顶级 AI 艺术创作，惊艳视觉效果",
-            icon: "Palette",
-            color: "from-indigo-500 to-purple-500",
-            features: JSON.stringify(["艺术创作", "风格多样", "高质量"]),
-            isHot: true,
-            groupId: "image-gen",
-            sortOrder: 2,
-        },
-        {
-            id: "sora",
-            name: "Sora",
-            provider: "OpenAI",
-            endpoint: "https://api.openai.com/v1/video/generations",
-            pricePerCall: 15,
-            description: "文本/图片生成视频，电影级画质",
-            icon: "Video",
-            color: "from-purple-500 to-violet-500",
-            features: JSON.stringify(["文生视频", "图生视频", "电影级"]),
-            isHot: true,
-            groupId: "video-gen",
-            sortOrder: 1,
-        },
-        {
-            id: "code-llama",
-            name: "Code Llama",
-            provider: "Meta",
-            endpoint: null,
-            pricePerCall: 3,
-            description: "专业代码生成与调试助手",
-            icon: "Code2",
-            color: "from-blue-500 to-indigo-500",
-            features: JSON.stringify(["代码补全", "Bug 修复", "代码解释"]),
-            isHot: false,
-            groupId: "code-assist",
-            sortOrder: 1,
-        },
-        {
-            id: "musicgen",
-            name: "MusicGen",
-            provider: "Meta",
-            endpoint: null,
-            pricePerCall: 6,
-            description: "根据文字描述生成音乐",
-            icon: "Music",
-            color: "from-cyan-500 to-teal-500",
-            features: JSON.stringify(["文生音乐", "多风格", "可控时长"]),
-            isHot: false,
-            groupId: "audio-gen",
-            sortOrder: 1,
-        },
-    ];
-
-    for (const model of models) {
-        await prisma.aIModel.upsert({
-            where: { id: model.id },
-            update: model,
-            create: model,
-        });
-        console.log(`  ✓ 模型 ${model.name} 已创建/更新`);
-    }
-
-    // 创建管理员账号（如果不存在）
-    const adminExists = await prisma.user.findFirst({
-        where: { role: "admin" },
-    });
-
-    if (!adminExists) {
-        const hashedPassword = await bcrypt.hash("admin123", 10);
-
-        await prisma.user.create({
-            data: {
-                phone: "admin",
-                username: "管理员",
-                password: hashedPassword,
-                role: "admin",
-                balance: 9999,
-                permanentBalance: 9999,
-                memberBalance: 0,
-            },
-        });
-        console.log("  ✓ 管理员账号已创建 (账号: admin, 密码: admin123)");
-    } else {
-        console.log("  ℹ 管理员账号已存在");
-    }
-
-    console.log("✅ 数据库种子数据初始化完成！");
+    console.log('Seeding finished.')
 }
 
 main()
     .catch((e) => {
-        console.error(e);
-        process.exit(1);
+        console.error(e)
+        process.exit(1)
     })
     .finally(async () => {
-        await prisma.$disconnect();
-    });
+        await prisma.$disconnect()
+    })
